@@ -1,0 +1,45 @@
+import 'package:hive/hive.dart';
+
+part 'user_profile.g.dart';
+
+@HiveType(typeId: 1)
+class UserProfile extends HiveObject {
+  @HiveField(0)
+  final String name;
+
+  @HiveField(1)
+  final int age;
+
+  @HiveField(2)
+  final double sleepHours;
+
+  @HiveField(3)
+  final double weightKg;
+
+  @HiveField(4)
+  final double heightCm;
+
+  @HiveField(5)
+  final List<String> allergies;
+
+  @HiveField(6)
+  final List<String> weakPoints;
+
+  @HiveField(7)
+  final String languageCode;
+
+  @HiveField(8)
+  final DateTime createdAt;
+
+  UserProfile({
+    required this.name,
+    required this.age,
+    required this.sleepHours,
+    required this.weightKg,
+    required this.heightCm,
+    required this.allergies,
+    required this.weakPoints,
+    required this.languageCode,
+    required this.createdAt,
+  });
+}

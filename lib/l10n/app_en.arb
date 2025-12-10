@@ -1,0 +1,27 @@
+{
+  "appTitle": "Habit",
+  "greeting": "Hi {name}",
+  "@greeting": {
+    "description": "The greeting shown on the dashboard",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "roastIdiot": "ⁱ",
+  "@roastIdiot": {
+    "description": "Tiny superscript i for roast"
+  },
+  "signUpTitle": "Let’s pretend you have your life together.",
+  "loginTitle": "Back again? Proud of you… kind of.",
+  "addHabitTitle": "Add Habit",
+  "addHabitRoast": "Be realistic this time.",
+  "habitDone": "Done.",
+  "habitDoIt": "Do it.",
+  "snackbarShocking": "Shocking. You actually did it.",
+  "settingsTitle": "Settings",
+  "roastMode": "Roast Mode",
+  "hiddenRoast": "Hidden Roast",
+  "language": "Language"
+}
