@@ -3,15 +3,15 @@ import 'package:provider/provider.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:intl/intl.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import '../../../data/providers/habit_provider.dart';
-import '../../../data/models/user_profile.dart';
 import '../../../core/utils/roast_helper.dart';
 import '../widgets/habit_tile.dart';
 import '../widgets/weekly_progress_chart.dart';
 import '../widgets/running_snackbar.dart';
 import '../../habits/screens/add_edit_habit_screen.dart';
 import '../../settings/screens/settings_screen.dart';
+import '../widgets/rpg_header.dart';
+import 'rewards_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -39,50 +39,32 @@ class DashboardScreen extends StatelessWidget {
                     elevation: 0,
                     centerTitle: false,
                     toolbarHeight: 80,
-                    title: ValueListenableBuilder(
-                      valueListenable: Hive.box<UserProfile>('user_profile').listenable(),
-                      builder: (context, Box<UserProfile> box, _) {
-                        final profile = box.values.firstOrNull;
-                        final name = profile?.name ?? 'Stranger';
-
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            RichText(
-                              text: TextSpan(
-                                style: GoogleFonts.spaceMono(
-                                  fontSize: 32,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                  letterSpacing: -1,
-                                ),
-                                children: [
-                                  const TextSpan(text: "HI "),
-                                  TextSpan(text: name.toUpperCase()),
-                                  TextSpan(
-                                    text: "ⁱ",
-                                    style: GoogleFonts.inter(
-                                      fontSize: 16,
-                                      color: Colors.white.withValues(alpha: 0.3),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Text(
-                              DateFormat('EEEE, d MMMM').format(DateTime.now()).toUpperCase(),
-                              style: GoogleFonts.spaceMono(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                                color: Theme.of(context).primaryColor,
-                                letterSpacing: 2,
-                              ),
-                            ),
-                          ],
-                        );
-                      },
+                    title: Text(
+                      DateFormat('EEEE, d MMMM').format(DateTime.now()).toUpperCase(),
+                      style: GoogleFonts.spaceMono(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: Theme.of(context).primaryColor,
+                        letterSpacing: 2,
+                      ),
                     ),
                     actions: [
+                      Container(
+                        margin: const EdgeInsets.only(right: 8),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).cardColor.withValues(alpha: 0.5),
+                          shape: BoxShape.circle,
+                        ),
+                        child: IconButton(
+                          icon: const Icon(Icons.store, color: Colors.amber),
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (context) => const RewardsScreen()),
+                            );
+                          },
+                        ),
+                      ),
                       Container(
                         margin: const EdgeInsets.only(right: 8),
                         decoration: BoxDecoration(
@@ -116,6 +98,9 @@ class DashboardScreen extends StatelessWidget {
                         ),
                       ),
                     ],
+                  ),
+                  const SliverToBoxAdapter(
+                    child: RpgHeader(),
                   ),
                   SliverToBoxAdapter(
                     child: Padding(

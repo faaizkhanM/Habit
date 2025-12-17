@@ -31,6 +31,24 @@ class UserProfile extends HiveObject {
   @HiveField(8)
   final DateTime createdAt;
 
+  @HiveField(9, defaultValue: 50.0)
+  double hp;
+
+  @HiveField(10, defaultValue: 50.0)
+  double maxHp;
+
+  @HiveField(11, defaultValue: 0.0)
+  double xp;
+
+  @HiveField(12, defaultValue: 1)
+  int level;
+
+  @HiveField(13, defaultValue: 0.0)
+  double gold;
+
+  @HiveField(14, defaultValue: 'Warrior')
+  String classType;
+
   UserProfile({
     required this.name,
     required this.age,
@@ -41,5 +59,11 @@ class UserProfile extends HiveObject {
     required this.weakPoints,
     required this.languageCode,
     required this.createdAt,
+    this.hp = 50.0,
+    this.maxHp = 50.0,
+    this.xp = 0.0,
+    this.level = 1,
+    this.gold = 0.0,
+    this.classType = 'Warrior',
   });
 }

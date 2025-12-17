@@ -12,6 +12,7 @@ import 'package:projectapp/data/models/habit.dart';
 import 'package:projectapp/data/models/user_profile.dart';
 import 'package:projectapp/data/models/habit_log.dart';
 import 'package:projectapp/data/models/settings.dart';
+import 'package:projectapp/data/models/reward.dart';
 import 'package:projectapp/data/services/habit_service.dart';
 import 'package:projectapp/data/services/notification_service.dart';
 
@@ -26,6 +27,7 @@ void main() async {
   Hive.registerAdapter(UserProfileAdapter());
   Hive.registerAdapter(HabitLogAdapter());
   Hive.registerAdapter(SettingsAdapter());
+  Hive.registerAdapter(RewardAdapter());
   
   // Open Boxes
   await Hive.openBox<Habit>('habits');

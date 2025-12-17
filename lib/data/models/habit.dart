@@ -8,43 +8,43 @@ class Habit extends HiveObject {
   final String id;
 
   @HiveField(1)
-  final String title;
+  String title;
 
   @HiveField(2)
-  final bool isCompleted;
+  bool isCompleted;
 
   @HiveField(3)
-  final DateTime? lastCompleted;
+  DateTime? lastCompleted;
 
   @HiveField(4)
-  final int streak;
+  int streak;
 
   @HiveField(5)
-  final String description;
+  String description;
 
   @HiveField(6)
   final DateTime createdAt;
 
   @HiveField(7)
-  final String icon;
+  String icon;
 
   @HiveField(8)
-  final String colorHex;
+  String colorHex;
 
   @HiveField(9)
-  final String frequency;
+  String frequency;
 
   @HiveField(10)
-  final String? reminderTime;
+  String? reminderTime;
 
   @HiveField(11)
-  final bool autoCompleteBySensor;
+  bool autoCompleteBySensor;
 
   @HiveField(12)
-  final int difficulty;
+  int difficulty;
 
   @HiveField(13)
-  final bool isActive;
+  bool isActive;
 
   Habit({
     required this.id,
