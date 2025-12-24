@@ -31,13 +31,14 @@ class HabitAdapter extends TypeAdapter<Habit> {
       autoCompleteBySensor: fields[11] as bool,
       difficulty: fields[12] as int,
       isActive: fields[13] as bool,
+      userId: fields[14] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, Habit obj) {
     writer
-      ..writeByte(14)
+      ..writeByte(15)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -65,7 +66,9 @@ class HabitAdapter extends TypeAdapter<Habit> {
       ..writeByte(12)
       ..write(obj.difficulty)
       ..writeByte(13)
-      ..write(obj.isActive);
+      ..write(obj.isActive)
+      ..writeByte(14)
+      ..write(obj.userId);
   }
 
   @override

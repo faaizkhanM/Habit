@@ -13,9 +13,17 @@ class Settings extends HiveObject {
   @HiveField(2)
   final String languageCode;
 
+  @HiveField(3)
+  final bool isDarkMode;
+
+  @HiveField(4)
+  final bool notificationsEnabled;
+
   Settings({
     this.personalityMode = 'roast',
     this.showHiddenRoast = true,
     this.languageCode = 'en',
+    this.isDarkMode = true,
+    this.notificationsEnabled = true,
   });
 }

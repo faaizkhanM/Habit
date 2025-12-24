@@ -46,10 +46,14 @@ class UserProfile extends HiveObject {
   @HiveField(13, defaultValue: 0.0)
   double gold;
 
-  @HiveField(14, defaultValue: 'Warrior')
-  String classType;
+  @HiveField(14)
+  final String classType;
+
+  @HiveField(15)
+  final String userId;
 
   UserProfile({
+    required this.userId,
     required this.name,
     required this.age,
     required this.sleepHours,

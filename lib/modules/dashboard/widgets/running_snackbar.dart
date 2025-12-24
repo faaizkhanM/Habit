@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lottie/lottie.dart';
+import 'walking_man_widget.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class RunningSnackBar extends StatelessWidget {
@@ -33,14 +33,12 @@ class RunningSnackBar extends StatelessWidget {
         ),
         child: Row(
           children: [
-            SizedBox(
-              width: 60,
-              child: Lottie.asset(
-                'assets/animations/running_guy.json', // Placeholder
-                fit: BoxFit.contain,
-                errorBuilder: (context, error, stackTrace) {
-                  return const Icon(Icons.directions_run, size: 40, color: Colors.teal);
-                },
+            const SizedBox(
+              width: 50,
+              height: 50,
+              child: WalkingManWidget(
+                size: 50,
+                color: Color(0xFF00FF41), // Fitness Green
               ),
             ),
             const SizedBox(width: 12),
@@ -50,7 +48,10 @@ class RunningSnackBar extends StatelessWidget {
                 style: GoogleFonts.inter(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
+                  color: Colors.white, // Ensure visibility
                 ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
             if (onUndo != null)
@@ -60,7 +61,7 @@ class RunningSnackBar extends StatelessWidget {
                   'Undo',
                   style: GoogleFonts.inter(
                     fontWeight: FontWeight.bold,
-                    color: Theme.of(context).primaryColor,
+                    color: const Color(0xFF00FF41), // Matching Green
                   ),
                 ),
               ),

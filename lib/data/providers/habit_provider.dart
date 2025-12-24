@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../models/habit.dart';
 import '../models/user_profile.dart';
+import '../models/habit_log.dart';
 import '../services/habit_service.dart';
 import '../services/notification_service.dart';
 import '../services/roast_engine.dart';
 import '../services/rpg_service.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class HabitProvider with ChangeNotifier {
   final HabitService _habitService;
@@ -21,9 +23,36 @@ class HabitProvider with ChangeNotifier {
 
   Future<void> _loadHabits() async {
     try {
-      await _ensureProfileExists();
-      _habits = _habitService.getHabits();
-      await _checkDailyReset();
+      final user = Supabase.instance.client.auth.currentUser;
+      if (user == null) {
+        // Handle guest or show nothing? For now empty.
+        _habits = [];
+      } else {
+        await _ensureProfileExists(user.id);
+        // Load all, then filter. Ideally DB query would filter.
+        // Since HabitService is just Hive wrapper, we filter in memory here or in service.
+        // Let's filter here for safety.
+        final allHabits = _habitService.getHabits();
+        _habits = allHabits.where((h) => h.userId == user.id || h.userId == null).toList();
+        
+        // Note: 'h.userId == null' fallback is for legacy/guest data. 
+        // We should migrate it or claim it.
+        // Let's claim it for now to avoid data loss.
+        for (var h in _habits) {
+          if (h.userId == null) {
+             // Claim legacy habit
+             final updated = Habit(
+               id: h.id, title: h.title, description: h.description, createdAt: h.createdAt,
+               isCompleted: h.isCompleted, lastCompleted: h.lastCompleted, streak: h.streak,
+               icon: h.icon, colorHex: h.colorHex, frequency: h.frequency, reminderTime: h.reminderTime,
+               difficulty: h.difficulty, isActive: h.isActive, userId: user.id
+             );
+             await _habitService.updateHabit(updated);
+          }
+        }
+        
+        await _checkDailyReset();
+      }
     } catch (e) {
       debugPrint("Error loading habits: $e");
     } finally {
@@ -32,22 +61,55 @@ class HabitProvider with ChangeNotifier {
     }
   }
 
-  Future<void> _ensureProfileExists() async {
+  Future<void> _ensureProfileExists(String userId) async {
     final userBox = await Hive.openBox<UserProfile>('user_profile');
-    if (userBox.isEmpty) {
-      await userBox.add(UserProfile(
-        name: 'Hero',
-        age: 25,
-        sleepHours: 8,
-        weightKg: 70,
-        heightCm: 175,
-        allergies: [],
-        weakPoints: [],
-        languageCode: 'en',
-        createdAt: DateTime.now(),
-      ));
-    }
+    
+    // Check if profile exists for THIS userId
+    final existingProfile = userBox.values.firstWhere((p) => p.userId == userId, orElse: () => 
+      // Fallback: check legacy (no userId) and claim it?
+      userBox.values.firstWhere((p) => true, orElse: () => 
+         UserProfile(
+           userId: userId, // Creates placeholder to be overwritten
+           name: '', age: 0, sleepHours: 0, weightKg: 0, heightCm: 0, allergies: [], weakPoints: [], languageCode: 'en', createdAt: DateTime.now()
+         )
+      )
+    );
+
+    // If we found a profile but it has no userId, claim it?
+    // Or if name is empty (placeholder), do nothing (waiting for onboarding).
+    // The key here is just to ensure box isn't empty if we need it.
+    // Actually, Onboarding creates the profile. We just need to load it.
   }
+
+  // ... (Update other methods to include userId)
+
+  Future<void> addHabit(String title, String description) async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return;
+
+    final newHabit = Habit(
+      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      title: title,
+      description: description,
+      createdAt: DateTime.now(),
+      userId: user.id,
+    );
+    _habits.add(newHabit);
+    await _habitService.addHabit(newHabit);
+    await _checkAndSchedule(newHabit);
+    notifyListeners();
+  }
+  
+  // ... (Logic for toggleHabit etc needs to use getUser specific logs)
+  
+  Future<List<HabitLog>> getHabitLogs(String habitId) async {
+    final user = Supabase.instance.client.auth.currentUser;
+    final logBox = await Hive.openBox<HabitLog>('habit_logs');
+    return logBox.values.where((log) => log.habitId == habitId && (log.userId == user?.id || log.userId == null)).toList();
+  }
+  
+  // updateLogImage also needs userId ... 
+
 
   Future<void> _checkDailyReset() async {
     final settingsBox = await Hive.openBox('settings');
@@ -109,25 +171,13 @@ class HabitProvider with ChangeNotifier {
     await settingsBox.put('last_open_date', today.toIso8601String());
   }
 
-  Future<void> addHabit(String title, String description) async {
-    final newHabit = Habit(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      title: title,
-      description: description,
-      createdAt: DateTime.now(),
-    );
-    _habits.add(newHabit);
-    await _habitService.addHabit(newHabit);
-    await NotificationService().scheduleReminder(newHabit);
-    notifyListeners();
-  }
 
   Future<void> updateHabit(Habit habit) async {
     final index = _habits.indexWhere((h) => h.id == habit.id);
     if (index != -1) {
       _habits[index] = habit;
       await _habitService.updateHabit(habit);
-      await NotificationService().scheduleReminder(habit);
+      await _checkAndSchedule(habit);
       notifyListeners();
     }
   }
@@ -138,6 +188,24 @@ class HabitProvider with ChangeNotifier {
     await _habitService.deleteHabit(id);
     await NotificationService().cancelReminder(habit);
     notifyListeners();
+  }
+
+  Future<void> _checkAndSchedule(Habit habit) async {
+      final settingsBox = await Hive.openBox<dynamic>('settings'); 
+      // Note: Settings object might be stored as dynamic or typed.
+      // Safest is:
+      final dynamic settings = settingsBox.get('current');
+      bool enabled = true;
+      if (settings != null) {
+         // It's a Settings object
+         enabled = settings.notificationsEnabled;
+      }
+      
+      if (enabled) {
+         await NotificationService().scheduleReminder(habit);
+      } else {
+         await NotificationService().cancelReminder(habit);
+      }
   }
 
   Future<void> toggleHabit(String id) async {
@@ -174,13 +242,99 @@ class HabitProvider with ChangeNotifier {
           RpgService.processHabitUndo(user, updatedHabit);
         }
       }
+      
+      // Realtime Summary Logging
+      final logBox = await Hive.openBox<HabitLog>('habit_logs');
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final userId = user?.userId; // RpgService loads userProfile which has userId, or use Supabase Auth
+      final currentUserId = Supabase.instance.client.auth.currentUser?.id;
+
+      if (isCompleting) {
+         // Create log entry for today
+         final logId = "${habit.id}_${today.millisecondsSinceEpoch}";
+         await logBox.put(logId, HabitLog(
+           id: logId,
+           habitId: habit.id,
+           date: today,
+           isCompleted: true,
+           userId: currentUserId,
+         ));
+      } else {
+         // Remove log entry if unchecking today
+         final logsToRemove = logBox.values.where((log) => 
+            log.habitId == habit.id && 
+            log.date.year == today.year && 
+            log.date.month == today.month && 
+            log.date.day == today.day &&
+            (log.userId == currentUserId || log.userId == null)
+         ).toList();
+         
+         for (var log in logsToRemove) {
+           await log.delete();
+         }
+      }
 
       notifyListeners();
     }
   }
+  
+  // ...
+  
+  Future<List<double>> getWeeklyCompletionStats() async {
+    final logBox = await Hive.openBox<HabitLog>('habit_logs');
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final user = Supabase.instance.client.auth.currentUser;
 
-  String getDailyRoast() {
-    int daysMissed = 0; // Usage of this param can be refined later based on RPG stats
-    return RoastEngine.getRoast(daysMissed);
+    List<double> stats = [];
+    for (int i = 6; i >= 0; i--) {
+      final day = today.subtract(Duration(days: i));
+      final logsForDay = logBox.values.where((log) => 
+        log.date.year == day.year && 
+        log.date.month == day.month && 
+        log.date.day == day.day &&
+        log.isCompleted &&
+        (log.userId == user?.id || log.userId == null)
+      );
+      stats.add(logsForDay.length.toDouble());
+    }
+    return stats;
+  }
+
+  Future<void> updateLogImage(String habitId, DateTime date, String? imagePath) async {
+     final logBox = await Hive.openBox<HabitLog>('habit_logs');
+     final user = Supabase.instance.client.auth.currentUser;
+     
+     // Find the log entry
+     try {
+       final logKey = logBox.keys.firstWhere((key) {
+         final log = logBox.get(key);
+         return log != null && 
+                log.habitId == habitId && 
+                log.date.year == date.year && 
+                log.date.month == date.month && 
+                log.date.day == date.day &&
+                (log.userId == user?.id || log.userId == null);
+       }, orElse: () => null);
+       
+       if (logKey != null) {
+         final oldLog = logBox.get(logKey)!;
+         final newLog = HabitLog(
+           id: oldLog.id,
+           habitId: oldLog.habitId,
+           date: oldLog.date,
+           isCompleted: oldLog.isCompleted,
+           imagePath: imagePath,
+           userId: oldLog.userId ?? user?.id, // Preserve or claim
+         );
+         await logBox.put(logKey, newLog);
+         notifyListeners();
+       } else {
+         debugPrint("Log not found for image update");
+       }
+     } catch (e) {
+       debugPrint("Error updating log image: $e");
+     }
   }
 }

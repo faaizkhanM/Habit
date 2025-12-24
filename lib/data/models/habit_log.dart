@@ -5,25 +5,29 @@ part 'habit_log.g.dart';
 @HiveType(typeId: 2)
 class HabitLog extends HiveObject {
   @HiveField(0)
-  final String id;
+  final String id; 
 
   @HiveField(1)
   final String habitId;
 
   @HiveField(2)
-  final DateTime timestamp;
+  final DateTime date;
 
   @HiveField(3)
-  final String feeling;
+  final bool isCompleted;
 
   @HiveField(4)
-  final String notes;
+  final String? imagePath;
+
+  @HiveField(5)
+  final String? userId;
 
   HabitLog({
     required this.id,
     required this.habitId,
-    required this.timestamp,
-    required this.feeling,
-    this.notes = '',
+    required this.date,
+    required this.isCompleted,
+    this.imagePath,
+    this.userId,
   });
 }

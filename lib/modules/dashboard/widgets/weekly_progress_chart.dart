@@ -1,98 +1,144 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import 'package:projectapp/data/providers/habit_provider.dart';
+import 'package:projectapp/core/constants/app_strings.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:projectapp/data/models/settings.dart';
+import 'package:intl/intl.dart';
 
-class WeeklyProgressChart extends StatelessWidget {
+class WeeklyProgressChart extends StatefulWidget {
   const WeeklyProgressChart({super.key});
 
   @override
+  State<WeeklyProgressChart> createState() => _WeeklyProgressChartState();
+}
+
+class _WeeklyProgressChartState extends State<WeeklyProgressChart> {
+  List<double> _weeklyStats = [0, 0, 0, 0, 0, 0, 0];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadStats();
+  }
+  
+  Future<void> _loadStats() async {
+    final provider = Provider.of<HabitProvider>(context, listen: false);
+    final stats = await provider.getWeeklyCompletionStats();
+    if (mounted) {
+      setState(() {
+        _weeklyStats = stats;
+        _isLoading = false;
+      });
+    }
+  }
+
+  // Reload when provider updates (via Consumer in parent or manual listen)
+  // Actually, simplest is to just fetch on build or using FutureBuilder?
+  // Or better, make parent (SummaryScreen) fetch/Consumer it.
+  // But let's stick to this widgets logic for now to keep SummaryScreen clean.
+  // Ideally, use Consumer here?
+  
+  @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 200,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            "Weekly Failure Rate",
-            style: GoogleFonts.spaceMono(
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: Theme.of(context).primaryColor,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Expanded(
-            child: BarChart(
-              BarChartData(
-                alignment: BarChartAlignment.spaceAround,
-                maxY: 5,
-                barTouchData: BarTouchData(
-                  enabled: true,
-                  touchTooltipData: BarTouchTooltipData(
-                    getTooltipColor: (group) => Colors.black87,
-                    getTooltipItem: (group, groupIndex, rod, rodIndex) {
-                      return BarTooltipItem(
-                        '${rod.toY.toInt()} habits\n🏆',
-                        GoogleFonts.inter(color: Colors.white),
-                      );
-                    },
-                  ),
+    // Re-fetch if dependencies change or just rely on parent rebuilding?
+    // Let's wrap in Consumer to ensure it updates when habits change (toggle)
+    return Consumer<HabitProvider>(
+      builder: (context, provider, child) {
+         // Trigger fetch? 
+         // getWeeklyCompletionStats is async. calling it in build is bad.
+         // But we can call it once. 
+         // Let's use FutureBuilder against the provider method? 
+         
+         return FutureBuilder<List<double>>(
+           future: provider.getWeeklyCompletionStats(),
+           builder: (context, snapshot) {
+             final data = snapshot.data ?? [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+             final maxVal = data.fold(0.0, (p, c) => c > p ? c : p) + 2; // slightly higher max
+             
+             return Container(
+                height: 200,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).cardColor,
+                  borderRadius: BorderRadius.circular(24),
                 ),
-                titlesData: FlTitlesData(
-                  show: true,
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      getTitlesWidget: (value, meta) {
-                        const style = TextStyle(
-                          color: Colors.grey,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        );
-                        String text;
-                        switch (value.toInt()) {
-                          case 0: text = 'M'; break;
-                          case 1: text = 'T'; break;
-                          case 2: text = 'W'; break;
-                          case 3: text = 'T'; break;
-                          case 4: text = 'F'; break;
-                          case 5: text = 'S'; break;
-                          case 6: text = 'S'; break;
-                          default: text = '';
-                        }
-                        return SideTitleWidget(
-                          axisSide: meta.axisSide,
-                          space: 4,
-                          child: Text(text, style: style),
-                        );
-                      },
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      "Weekly Activity", // Changed from Failure Rate
+                      style: GoogleFonts.spaceMono(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).primaryColor,
+                      ),
                     ),
-                  ),
-                  leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    const SizedBox(height: 16),
+                    Expanded(
+                      child: BarChart(
+                        BarChartData(
+                          alignment: BarChartAlignment.spaceAround,
+                          maxY: maxVal < 5 ? 5 : maxVal,
+                          barTouchData: BarTouchData(
+                            enabled: true,
+                            touchTooltipData: BarTouchTooltipData(
+                              getTooltipColor: (group) => Colors.black87,
+                              getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                                return BarTooltipItem(
+                                  '${rod.toY.toInt()} \n🔥',
+                                  GoogleFonts.inter(color: Colors.white),
+                                );
+                              },
+                            ),
+                          ),
+                          titlesData: FlTitlesData(
+                            show: true,
+                            bottomTitles: AxisTitles(
+                              sideTitles: SideTitles(
+                                showTitles: true,
+                                getTitlesWidget: (value, meta) {
+                                  final index = value.toInt();
+                                  if (index < 0 || index >= 7) return const SizedBox.shrink();
+                                  
+                                  // Last 7 days. Index 6 is Today.
+                                  final now = DateTime.now();
+                                  final date = now.subtract(Duration(days: 6 - index));
+                                  final text = DateFormat.E().format(date)[0]; // M, T, W...
+                                  
+                                  return SideTitleWidget(
+                                    axisSide: meta.axisSide,
+                                    space: 4,
+                                    child: Text(text, style: const TextStyle(
+                                      color: Colors.grey,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12,
+                                    )),
+                                  );
+                                },
+                              ),
+                            ),
+                            leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                            topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                            rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                          ),
+                          gridData: const FlGridData(show: false),
+                          borderData: FlBorderData(show: false),
+                          barGroups: List.generate(7, (index) {
+                            return _makeGroupData(index, data[index]);
+                          }),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                gridData: const FlGridData(show: false),
-                borderData: FlBorderData(show: false),
-                barGroups: [
-                  _makeGroupData(0, 2),
-                  _makeGroupData(1, 1),
-                  _makeGroupData(2, 3),
-                  _makeGroupData(3, 0),
-                  _makeGroupData(4, 4),
-                  _makeGroupData(5, 2),
-                  _makeGroupData(6, 1),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
+              );
+           }
+         );
+      }
     );
   }
 
@@ -107,7 +153,7 @@ class WeeklyProgressChart extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           backDrawRodData: BackgroundBarChartRodData(
             show: true,
-            toY: 5,
+            toY: 5, // Ideally dynamic based on max habits? But 5 is good baseline.
             color: Colors.grey.withValues(alpha: 0.1),
           ),
         ),

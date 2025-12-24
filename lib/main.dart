@@ -6,6 +6,7 @@ import 'data/providers/habit_provider.dart';
 import 'modules/splash/screens/splash_screen.dart';
 import 'modules/onboarding/screens/welcome_screen.dart';
 import 'modules/dashboard/screens/dashboard_screen.dart';
+import 'modules/dashboard/screens/main_scaffold.dart';
 
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:projectapp/data/models/habit.dart';
@@ -16,8 +17,16 @@ import 'package:projectapp/data/models/reward.dart';
 import 'package:projectapp/data/services/habit_service.dart';
 import 'package:projectapp/data/services/notification_service.dart';
 
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize Supabase
+  await Supabase.initialize(
+    url: 'https://adqbfcukjumfvdpwdqgs.supabase.co',
+    anonKey: 'sb_publishable_ehu8HBwDUEvN7qCRNUJ0RQ_MatO2vrH',
+  );
   
   // Initialize Hive
   await Hive.initFlutter();
@@ -53,14 +62,20 @@ class HabitApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Habit',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.darkTheme,
-      home: const SplashScreen(),
-      routes: {
-        '/welcome': (context) => const WelcomeScreen(),
-        '/dashboard': (context) => const DashboardScreen(),
+    return ValueListenableBuilder(
+      valueListenable: Hive.box<Settings>('settings').listenable(),
+      builder: (context, Box<Settings> box, _) {
+        final settings = box.get('current') ?? Settings();
+        return MaterialApp(
+          title: 'Habit',
+          debugShowCheckedModeBanner: false,
+          theme: settings.isDarkMode ? AppTheme.darkTheme : AppTheme.lightTheme,
+          home: const SplashScreen(),
+          routes: {
+            '/welcome': (context) => const WelcomeScreen(),
+            '/dashboard': (context) => const MainScaffold(),
+          },
+        );
       },
     );
   }

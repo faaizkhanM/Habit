@@ -3,9 +3,13 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../data/models/user_profile.dart';
+import '../../../../core/animations/circular_reveal_route.dart';
 import '../../dashboard/screens/dashboard_screen.dart';
+import '../../dashboard/screens/main_scaffold.dart';
 import '../../onboarding/screens/welcome_screen.dart';
+import '../../onboarding/screens/onboarding_questionnaire.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -49,18 +53,31 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
       _shakeController.stop();
     });
 
+
+
+// ... (inside Timer callback)
     Timer(const Duration(seconds: 4), () async {
+      final session = Supabase.instance.client.auth.currentSession;
       final userProfileBox = Hive.box<UserProfile>('user_profile');
-      final hasProfile = userProfileBox.isNotEmpty;
       
+      bool hasProfile = false;
+      if (session != null) {
+          hasProfile = userProfileBox.values.any((p) => p.userId == session.user.id);
+      }
+      
+      Widget nextPage;
+      if (session == null) {
+        nextPage = const WelcomeScreen();
+      } else if (hasProfile) {
+        nextPage = const MainScaffold();
+      } else {
+        nextPage = const OnboardingQuestionnaire();
+      }
+
       if (mounted) {
         Navigator.of(context).pushReplacement(
-          PageRouteBuilder(
-            pageBuilder: (context, animation, secondaryAnimation) => 
-              hasProfile ? const DashboardScreen() : const WelcomeScreen(),
-            transitionsBuilder: (context, animation, secondaryAnimation, child) {
-              return FadeTransition(opacity: animation, child: child);
-            },
+          CircularRevealRoute(
+            page: nextPage,
           ),
         );
       }

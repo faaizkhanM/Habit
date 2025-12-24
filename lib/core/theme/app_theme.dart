@@ -78,4 +78,83 @@ class AppTheme {
       ),
     );
   }
+
+  static ThemeData get lightTheme {
+    return ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.light,
+      scaffoldBackgroundColor: const Color(0xFFF3E5F5), // Lilac Mist
+      primaryColor: const Color(0xFF9C27B0), // Purple 500
+      cardColor: Colors.white,
+
+      colorScheme: const ColorScheme.light(
+        primary: Color(0xFF9C27B0),
+        secondary: Color(0xFFE1BEE7), // Purple 100
+        surface: Colors.white,
+        error: AppColors.error,
+        onPrimary: Colors.white,
+        onSecondary: Colors.black,
+        onSurface: Color(0xFF4A148C), // Purple 900
+      ),
+
+      textTheme: GoogleFonts.outfitTextTheme(
+        ThemeData.light().textTheme,
+      ).apply(
+        bodyColor: const Color(0xFF4A148C),
+        displayColor: const Color(0xFF4A148C),
+      ),
+
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: true,
+        iconTheme: IconThemeData(color: Color(0xFF4A148C)),
+        titleTextStyle: TextStyle(color: Color(0xFF4A148C), fontSize: 20, fontWeight: FontWeight.bold),
+      ),
+
+      cardTheme: CardThemeData(
+        color: Colors.white,
+        elevation: 2,
+        shadowColor: const Color(0xFFE1BEE7),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+      ),
+
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFF9C27B0),
+          foregroundColor: Colors.white,
+          elevation: 4,
+          shadowColor: const Color(0xFFCE93D8),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: GoogleFonts.outfit(
+            fontWeight: FontWeight.bold,
+            fontSize: 16,
+          ),
+        ),
+      ),
+
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: Colors.white,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFFE1BEE7)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFFE1BEE7)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFF9C27B0), width: 2),
+        ),
+        contentPadding: const EdgeInsets.all(20),
+      ),
+    );
+  }
 }

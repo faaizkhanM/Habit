@@ -8,9 +8,13 @@ import '../../../core/utils/roast_helper.dart';
 import '../widgets/habit_tile.dart';
 import '../widgets/weekly_progress_chart.dart';
 import '../widgets/running_snackbar.dart';
+import '../widgets/habit_fitness_vinyl_stack.dart';
+import '../widgets/habit_fitness_vinyl_stack.dart';
 import '../../habits/screens/add_edit_habit_screen.dart';
 import '../../settings/screens/settings_screen.dart';
 import '../widgets/rpg_header.dart';
+import '../../habits/screens/habit_detail_screen.dart';
+import '../widgets/walking_stats_card.dart';
 import 'rewards_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
@@ -49,6 +53,10 @@ class DashboardScreen extends StatelessWidget {
                       ),
                     ),
                     actions: [
+                      // Rewards and Settings moved to BottomNavBar
+                      // Only Add button remains in the actions or move it to FAB?
+                      // Keeping Add button here for now.
+                      // Vinyl Info Button
                       Container(
                         margin: const EdgeInsets.only(right: 8),
                         decoration: BoxDecoration(
@@ -56,31 +64,19 @@ class DashboardScreen extends StatelessWidget {
                           shape: BoxShape.circle,
                         ),
                         child: IconButton(
-                          icon: const Icon(Icons.store, color: Colors.amber),
+                          icon: const Icon(Icons.album, size: 24), // Vinyl icon
                           onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(builder: (context) => const RewardsScreen()),
-                            );
+                             Navigator.of(context).push(PageRouteBuilder(
+                               opaque: false,
+                               pageBuilder: (_, __, ___) => HabitFitnessVinylStack(
+                                 onClose: () => Navigator.pop(context),
+                               ),
+                             ));
                           },
                         ),
                       ),
-                      Container(
-                        margin: const EdgeInsets.only(right: 8),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).cardColor.withValues(alpha: 0.5),
-                          shape: BoxShape.circle,
-                        ),
-                        child: IconButton(
-                          icon: const Icon(Icons.settings),
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(builder: (context) => const SettingsScreen()),
-                            );
-                          },
-                        ),
-                      ),
+                      
+                      // Add Habit Button
                       Container(
                         margin: const EdgeInsets.only(right: 16),
                         decoration: BoxDecoration(
@@ -137,6 +133,12 @@ class DashboardScreen extends StatelessWidget {
                       child: const WeeklyProgressChart(),
                     ),
                   ),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 0.0),
+                      child: const WalkingStatsCard(),
+                    ),
+                  ),
                   const SliverToBoxAdapter(child: SizedBox(height: 24)),
                   if (habits.isEmpty)
                     SliverToBoxAdapter(
@@ -186,9 +188,12 @@ class DashboardScreen extends StatelessWidget {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (context) => AddEditHabitScreen(habit: habits[index]),
+                                  builder: (context) => HabitDetailScreen(habit: habits[index]),
                                 ),
-                              );
+                              ).then((_) {
+                                // Trigger rebuild if returned
+                                habitProvider.notifyListeners(); 
+                              });
                             },
                           );
                         },

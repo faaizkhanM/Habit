@@ -20,19 +20,25 @@ class SettingsAdapter extends TypeAdapter<Settings> {
       personalityMode: fields[0] as String,
       showHiddenRoast: fields[1] as bool,
       languageCode: fields[2] as String,
+      isDarkMode: fields[3] as bool,
+      notificationsEnabled: fields[4] as bool,
     );
   }
 
   @override
   void write(BinaryWriter writer, Settings obj) {
     writer
-      ..writeByte(3)
+      ..writeByte(5)
       ..writeByte(0)
       ..write(obj.personalityMode)
       ..writeByte(1)
       ..write(obj.showHiddenRoast)
       ..writeByte(2)
-      ..write(obj.languageCode);
+      ..write(obj.languageCode)
+      ..writeByte(3)
+      ..write(obj.isDarkMode)
+      ..writeByte(4)
+      ..write(obj.notificationsEnabled);
   }
 
   @override

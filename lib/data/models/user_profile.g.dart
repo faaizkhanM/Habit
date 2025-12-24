@@ -17,6 +17,7 @@ class UserProfileAdapter extends TypeAdapter<UserProfile> {
       for (int i = 0; i < numOfFields; i++) reader.readByte(): reader.read(),
     };
     return UserProfile(
+      userId: fields[15] as String,
       name: fields[0] as String,
       age: fields[1] as int,
       sleepHours: fields[2] as double,
@@ -31,14 +32,14 @@ class UserProfileAdapter extends TypeAdapter<UserProfile> {
       xp: fields[11] == null ? 0.0 : fields[11] as double,
       level: fields[12] == null ? 1 : fields[12] as int,
       gold: fields[13] == null ? 0.0 : fields[13] as double,
-      classType: fields[14] == null ? 'Warrior' : fields[14] as String,
+      classType: fields[14] as String,
     );
   }
 
   @override
   void write(BinaryWriter writer, UserProfile obj) {
     writer
-      ..writeByte(15)
+      ..writeByte(16)
       ..writeByte(0)
       ..write(obj.name)
       ..writeByte(1)
@@ -68,7 +69,9 @@ class UserProfileAdapter extends TypeAdapter<UserProfile> {
       ..writeByte(13)
       ..write(obj.gold)
       ..writeByte(14)
-      ..write(obj.classType);
+      ..write(obj.classType)
+      ..writeByte(15)
+      ..write(obj.userId);
   }
 
   @override

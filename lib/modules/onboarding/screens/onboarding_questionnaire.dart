@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:projectapp/data/models/user_profile.dart';
-import 'package:projectapp/modules/dashboard/screens/dashboard_screen.dart';
+import 'package:projectapp/modules/dashboard/screens/main_scaffold.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:projectapp/data/services/cloud_sync_service.dart';
 
 class OnboardingQuestionnaire extends StatefulWidget {
   const OnboardingQuestionnaire({super.key});
@@ -47,14 +49,18 @@ class _OnboardingQuestionnaireState extends State<OnboardingQuestionnaire> {
       weakPoints: _weakPointsController.text.split(',').map((e) => e.trim()).toList(),
       languageCode: 'en',
       createdAt: DateTime.now(),
+      userId: Supabase.instance.client.auth.currentUser!.id,
     );
 
     await box.add(profile);
+    
+    // Sync to Cloud
+    await CloudSyncService().uploadProfile();
 
     if (mounted) {
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (context) => const DashboardScreen()),
+        MaterialPageRoute(builder: (context) => const MainScaffold()),
         (route) => false,
       );
     }

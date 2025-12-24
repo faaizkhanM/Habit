@@ -22,7 +22,6 @@ class HabitTile extends StatelessWidget {
     
     return GestureDetector(
       onTap: onTap,
-      onLongPress: onLongPress,
       child: Container(
         decoration: BoxDecoration(
           color: isCompleted 
@@ -44,25 +43,65 @@ class HabitTile extends StatelessWidget {
           ],
         ),
         padding: const EdgeInsets.all(20), // More padding
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Stack(
           children: [
-            Text(
-              habit.title,
-              style: GoogleFonts.inter(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: isCompleted ? Colors.black : Theme.of(context).textTheme.bodyLarge?.color,
-                decoration: isCompleted ? TextDecoration.lineThrough : null,
-              ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 24.0), // Space for menu
+                  child: Text(
+                    habit.title,
+                    style: GoogleFonts.inter(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: isCompleted ? Colors.black : Theme.of(context).textTheme.bodyLarge?.color,
+                      decoration: isCompleted ? TextDecoration.lineThrough : null,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  RoastHelper.getHabitRoast(isCompleted),
+                  style: GoogleFonts.spaceMono(
+                    fontSize: 12,
+                    color: isCompleted ? Colors.black.withValues(alpha: 0.7) : Theme.of(context).primaryColor,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            Text(
-              RoastHelper.getHabitRoast(isCompleted),
-              style: GoogleFonts.spaceMono(
-                fontSize: 12,
-                color: isCompleted ? Colors.black.withValues(alpha: 0.7) : Theme.of(context).primaryColor,
-                fontWeight: FontWeight.bold,
+            Positioned(
+              top: -12,
+              right: -12,
+              child: PopupMenuButton<String>(
+                icon: Icon(
+                  Icons.more_vert, 
+                  color: isCompleted ? Colors.black54 : Colors.white24,
+                  size: 20,
+                ),
+                color: const Color(0xFF1C1C1E),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                onSelected: (value) {
+                  if (value == 'gallery' && onLongPress != null) {
+                    onLongPress!();
+                  }
+                },
+                itemBuilder: (context) => [
+                  PopupMenuItem(
+                    value: 'gallery',
+                    child: Row(
+                      children: [
+                        const Icon(Icons.photo_library, size: 18, color: Colors.white),
+                        const SizedBox(width: 12),
+                        Text(
+                          "Open Gallery",
+                          style: GoogleFonts.inter(color: Colors.white, fontSize: 13),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

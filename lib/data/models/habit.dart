@@ -44,7 +44,10 @@ class Habit extends HiveObject {
   int difficulty;
 
   @HiveField(13)
-  bool isActive;
+  final bool isActive;
+
+  @HiveField(14)
+  final String? userId;
 
   Habit({
     required this.id,
@@ -61,6 +64,7 @@ class Habit extends HiveObject {
     this.autoCompleteBySensor = false,
     this.difficulty = 1,
     this.isActive = true,
+    this.userId,
   });
 
   // Placeholder for JSON serialization

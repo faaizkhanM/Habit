@@ -19,26 +19,29 @@ class HabitLogAdapter extends TypeAdapter<HabitLog> {
     return HabitLog(
       id: fields[0] as String,
       habitId: fields[1] as String,
-      timestamp: fields[2] as DateTime,
-      feeling: fields[3] as String,
-      notes: fields[4] as String,
+      date: fields[2] as DateTime,
+      isCompleted: fields[3] as bool,
+      imagePath: fields[4] as String?,
+      userId: fields[5] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, HabitLog obj) {
     writer
-      ..writeByte(5)
+      ..writeByte(6)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
       ..write(obj.habitId)
       ..writeByte(2)
-      ..write(obj.timestamp)
+      ..write(obj.date)
       ..writeByte(3)
-      ..write(obj.feeling)
+      ..write(obj.isCompleted)
       ..writeByte(4)
-      ..write(obj.notes);
+      ..write(obj.imagePath)
+      ..writeByte(5)
+      ..write(obj.userId);
   }
 
   @override
