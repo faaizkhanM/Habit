@@ -25,6 +25,11 @@ class _OnboardingQuestionnaireState extends State<OnboardingQuestionnaire> {
   
   int _currentPage = 0;
 
+  @override
+  void initState() {
+    super.initState();
+  }
+
   void _nextPage() {
     if (_currentPage < 6) {
       _pageController.nextPage(
@@ -36,33 +41,62 @@ class _OnboardingQuestionnaireState extends State<OnboardingQuestionnaire> {
     }
   }
 
+  bool _isSaving = false;
+
   Future<void> _finishOnboarding() async {
-    final box = Hive.box<UserProfile>('user_profile');
-    
-    final profile = UserProfile(
-      name: _nameController.text,
-      age: int.tryParse(_ageController.text) ?? 0,
-      sleepHours: double.tryParse(_sleepController.text) ?? 0,
-      weightKg: double.tryParse(_weightController.text) ?? 0,
-      heightCm: double.tryParse(_heightController.text) ?? 0,
-      allergies: _allergiesController.text.split(',').map((e) => e.trim()).toList(),
-      weakPoints: _weakPointsController.text.split(',').map((e) => e.trim()).toList(),
-      languageCode: 'en',
-      createdAt: DateTime.now(),
-      userId: Supabase.instance.client.auth.currentUser!.id,
-    );
+    if (_isSaving) return;
+    setState(() => _isSaving = true);
 
-    await box.add(profile);
-    
-    // Sync to Cloud
-    await CloudSyncService().uploadProfile();
+    try {
+      final box = await Hive.openBox<UserProfile>('user_profile');
+      final currentUser = Supabase.instance.client.auth.currentUser;
 
-    if (mounted) {
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (context) => const MainScaffold()),
-        (route) => false,
+      if (currentUser == null) {
+        throw Exception("No authenticated user found. Please log in again.");
+      }
+      
+      final profile = UserProfile(
+        name: _nameController.text.isEmpty ? "Adventurer" : _nameController.text,
+        age: int.tryParse(_ageController.text) ?? 25,
+        sleepHours: double.tryParse(_sleepController.text) ?? 7.0,
+        weightKg: double.tryParse(_weightController.text) ?? 70.0,
+        heightCm: double.tryParse(_heightController.text) ?? 170.0,
+        allergies: _allergiesController.text.split(',').map((e) => e.trim()).toList(),
+        weakPoints: _weakPointsController.text.split(',').map((e) => e.trim()).toList(),
+        languageCode: 'en',
+        createdAt: DateTime.now(),
+        userId: currentUser.id,
+        classType: 'Explorer',
       );
+
+      await box.put(profile.userId, profile); // UseuserId as key for easier lookup
+      
+      // Sync to Cloud
+      try {
+        await CloudSyncService().uploadProfile();
+      } catch (e) {
+        print("Cloud sync failed (non-fatal): $e");
+      }
+
+      if (mounted) {
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (context) => const MainScaffold()),
+          (route) => false,
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("Error saving profile: $e"),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 5),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
     }
   }
 
@@ -133,8 +167,14 @@ class _OnboardingQuestionnaireState extends State<OnboardingQuestionnaire> {
                 width: double.infinity,
                 height: 56,
                 child: ElevatedButton(
-                  onPressed: _nextPage,
-                  child: Text(_currentPage == 6 ? "Finish" : "Next"),
+                  onPressed: _isSaving ? null : _nextPage,
+                  child: _isSaving 
+                    ? const SizedBox(
+                        height: 24, 
+                        width: 24, 
+                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)
+                      )
+                    : Text(_currentPage == 6 ? "Finish" : "Next"),
                 ),
               ),
             ),

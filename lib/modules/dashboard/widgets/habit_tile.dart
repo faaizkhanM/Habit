@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../../data/models/habit.dart';
+import '../../../data/providers/habit_provider.dart';
+import '../../habits/screens/add_edit_habit_screen.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/roast_helper.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -71,7 +74,7 @@ class HabitTile extends StatelessWidget {
                 ),
               ],
             ),
-            Positioned(
+                Positioned(
               top: -12,
               right: -12,
               child: PopupMenuButton<String>(
@@ -83,20 +86,56 @@ class HabitTile extends StatelessWidget {
                 color: const Color(0xFF1C1C1E),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 onSelected: (value) {
-                  if (value == 'gallery' && onLongPress != null) {
-                    onLongPress!();
+                  if (value == 'edit') {
+                     Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => AddEditHabitScreen(habit: habit),
+                      ),
+                    );
+                  } else if (value == 'delete') {
+                     showDialog(
+                      context: context,
+                      builder: (context) => AlertDialog(
+                        title: Text("Delete Habit?", style: GoogleFonts.spaceMono(fontWeight: FontWeight.bold)),
+                        content: const Text("Are you sure? This will remove all logs and progress."),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(context), child: const Text("Cancel")),
+                          TextButton(
+                            onPressed: () {
+                              Provider.of<HabitProvider>(context, listen: false).deleteHabit(habit.id);
+                              Navigator.pop(context);
+                            },
+                            child: const Text("Delete", style: TextStyle(color: Colors.red)),
+                          ),
+                        ],
+                      ),
+                    );
                   }
                 },
                 itemBuilder: (context) => [
                   PopupMenuItem(
-                    value: 'gallery',
+                    value: 'edit',
                     child: Row(
                       children: [
-                        const Icon(Icons.photo_library, size: 18, color: Colors.white),
+                        const Icon(Icons.edit, size: 18, color: Colors.white),
                         const SizedBox(width: 12),
                         Text(
-                          "Open Gallery",
+                          "Edit Habit",
                           style: GoogleFonts.inter(color: Colors.white, fontSize: 13),
+                        ),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: Row(
+                      children: [
+                        const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
+                        const SizedBox(width: 12),
+                        Text(
+                          "Delete",
+                          style: GoogleFonts.inter(color: Colors.redAccent, fontSize: 13),
                         ),
                       ],
                     ),

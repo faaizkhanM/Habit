@@ -24,23 +24,20 @@ class HabitProvider with ChangeNotifier {
   Future<void> _loadHabits() async {
     try {
       final user = Supabase.instance.client.auth.currentUser;
+      final allHabits = _habitService.getHabits();
+      
       if (user == null) {
-        // Handle guest or show nothing? For now empty.
-        _habits = [];
+        // Guest mode: Load habits with no userId
+        _habits = allHabits.where((h) => h.userId == null).toList();
       } else {
         await _ensureProfileExists(user.id);
-        // Load all, then filter. Ideally DB query would filter.
-        // Since HabitService is just Hive wrapper, we filter in memory here or in service.
-        // Let's filter here for safety.
-        final allHabits = _habitService.getHabits();
+        
+        // Logged in: Load user habits + any unclaimed legacy habits
         _habits = allHabits.where((h) => h.userId == user.id || h.userId == null).toList();
         
-        // Note: 'h.userId == null' fallback is for legacy/guest data. 
-        // We should migrate it or claim it.
-        // Let's claim it for now to avoid data loss.
+        // Auto-claim legacy habits
         for (var h in _habits) {
           if (h.userId == null) {
-             // Claim legacy habit
              final updated = Habit(
                id: h.id, title: h.title, description: h.description, createdAt: h.createdAt,
                isCompleted: h.isCompleted, lastCompleted: h.lastCompleted, streak: h.streak,
@@ -85,18 +82,46 @@ class HabitProvider with ChangeNotifier {
 
   Future<void> addHabit(String title, String description) async {
     final user = Supabase.instance.client.auth.currentUser;
-    if (user == null) return;
+    // Allow guest mode (user == null)
 
     final newHabit = Habit(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       title: title,
       description: description,
       createdAt: DateTime.now(),
-      userId: user.id,
+      userId: user?.id,
     );
     _habits.add(newHabit);
     await _habitService.addHabit(newHabit);
     await _checkAndSchedule(newHabit);
+    notifyListeners();
+  }
+
+  Future<void> addFullHabit(Habit habit) async {
+    final user = Supabase.instance.client.auth.currentUser;
+    // Allow guest mode (user == null)
+    
+    // Ensure userId is set to current user if logged in, otherwise null
+    final habitWithUser = Habit(
+      id: habit.id,
+      title: habit.title,
+      description: habit.description,
+      createdAt: habit.createdAt,
+      isCompleted: habit.isCompleted,
+      lastCompleted: habit.lastCompleted,
+      streak: habit.streak,
+      icon: habit.icon,
+      colorHex: habit.colorHex,
+      frequency: habit.frequency,
+      reminderTime: habit.reminderTime,
+      difficulty: habit.difficulty,
+      isActive: habit.isActive,
+      userId: user?.id,
+    );
+
+    _habits.add(habitWithUser);
+    await _habitService.addHabit(habitWithUser);
+    await _checkAndSchedule(habitWithUser);
     notifyListeners();
   }
   
@@ -336,5 +361,26 @@ class HabitProvider with ChangeNotifier {
      } catch (e) {
        debugPrint("Error updating log image: $e");
      }
+  }
+  Future<Map<DateTime, int>> getHeatMapData() async {
+    final logBox = await Hive.openBox<HabitLog>('habit_logs');
+    final user = Supabase.instance.client.auth.currentUser;
+    final Map<DateTime, int> heatMap = {};
+
+    // Get logs for current user (or guest)
+    final logs = logBox.values.where((log) => 
+      log.isCompleted && (log.userId == user?.id || log.userId == null)
+    );
+
+    for (var log in logs) {
+      // Normalize date to remove time components
+      final date = DateTime(log.date.year, log.date.month, log.date.day);
+      if (heatMap.containsKey(date)) {
+        heatMap[date] = heatMap[date]! + 1;
+      } else {
+        heatMap[date] = 1;
+      }
+    }
+    return heatMap;
   }
 }

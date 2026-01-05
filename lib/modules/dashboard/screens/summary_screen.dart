@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:projectapp/data/models/user_profile.dart';
 import 'package:projectapp/data/providers/habit_provider.dart';
 import 'package:projectapp/modules/dashboard/widgets/weekly_progress_chart.dart';
+import 'package:projectapp/modules/dashboard/widgets/habit_heatmap.dart';
 import 'package:projectapp/data/models/settings.dart';
 import 'package:projectapp/core/constants/app_strings.dart';
 
@@ -86,8 +87,13 @@ class SummaryScreen extends StatelessWidget {
             ),
             
             const SizedBox(height: 24),
+            
+            // 2.5 Heatmap
+            const HabitHeatMap(),
+            const SizedBox(height: 24),
 
             // 3. Chart
+
              Text(
               AppStrings.get('activity_log', Hive.box<Settings>('settings').get('current')?.languageCode ?? 'en'),
               style: GoogleFonts.spaceMono(

@@ -5,28 +5,28 @@ part 'user_profile.g.dart';
 @HiveType(typeId: 1)
 class UserProfile extends HiveObject {
   @HiveField(0)
-  final String name;
+  String name;
 
   @HiveField(1)
-  final int age;
+  int age;
 
   @HiveField(2)
-  final double sleepHours;
+  double sleepHours;
 
   @HiveField(3)
-  final double weightKg;
+  double weightKg;
 
   @HiveField(4)
-  final double heightCm;
+  double heightCm;
 
   @HiveField(5)
-  final List<String> allergies;
+  List<String> allergies;
 
   @HiveField(6)
-  final List<String> weakPoints;
+  List<String> weakPoints;
 
   @HiveField(7)
-  final String languageCode;
+  String languageCode;
 
   @HiveField(8)
   final DateTime createdAt;
@@ -52,6 +52,9 @@ class UserProfile extends HiveObject {
   @HiveField(15)
   final String userId;
 
+  @HiveField(16)
+  String? profilePicturePath;
+
   UserProfile({
     required this.userId,
     required this.name,
@@ -69,5 +72,6 @@ class UserProfile extends HiveObject {
     this.level = 1,
     this.gold = 0.0,
     this.classType = 'Warrior',
+    this.profilePicturePath,
   });
 }

@@ -7,14 +7,11 @@ import 'package:provider/provider.dart';
 import 'package:projectapp/data/providers/habit_provider.dart';
 import 'package:projectapp/data/models/habit.dart';
 import 'package:projectapp/data/models/habit_log.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:intl/intl.dart';
 import 'package:projectapp/modules/habits/screens/add_edit_habit_screen.dart';
-import '../widgets/streak_gallery_carousel.dart';
-import '../widgets/habit_gallery_folder.dart';
-import '../widgets/habit_gallery_folder.dart';
+import 'package:projectapp/modules/habits/widgets/challenge_day_grid.dart';
+import 'package:projectapp/modules/dashboard/widgets/hourglass_loader.dart';
 
 class HabitDetailScreen extends StatefulWidget {
   final Habit habit;
@@ -39,51 +36,142 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
     final logs = await provider.getHabitLogs(widget.habit.id);
     if(mounted) {
       setState(() {
-        _logs = logs..sort((a, b) => b.date.compareTo(a.date)); // Newest first
+        _logs = logs..sort((a, b) => a.date.compareTo(b.date)); // Oldest to newest for day mapping
         _isLoading = false;
       });
     }
   }
 
-  Future<void> _pickImage(DateTime date) async {
-    final picker = ImagePicker();
-    final XFile? image = await picker.pickImage(source: ImageSource.gallery);
+  // --- Image Handling Helpers ---
+  Future<void> _handleDayClickover(int dayNum) async {
+    // Current day logic: Is today the day to complete?
+    // For simplicity, we assume "Day 1" is the first completion, etc.
+    // The "Today" aspect: We can restricted to completing only 1 per day, 
+    // or allow multiple uploads for backfilling? 
+    // The user said "stay committed for 66 days", implying one a day.
     
-    if (image != null) {
-      String finalPath;
-      
-      if (kIsWeb) {
-        // Web: Store as Base64
-        final bytes = await image.readAsBytes();
-        final base64Image = base64Encode(bytes);
-        finalPath = 'data:image/jpeg;base64,$base64Image'; 
-      } else {
-        // Mobile: Store file path
-        final directory = await getApplicationDocumentsDirectory();
-        final name = 'habit_${widget.habit.id}_${date.millisecondsSinceEpoch}.jpg';
-        finalPath = '${directory.path}/$name';
-        await File(image.path).copy(finalPath);
+    // Check if we already did today (last log is today)
+    if (_logs.isNotEmpty) {
+      final lastLog = _logs.last;
+      final now = DateTime.now();
+      if (lastLog.date.year == now.year && lastLog.date.month == now.month && lastLog.date.day == now.day) {
+        ScaffoldMessenger.of(context).showSnackBar(
+           const SnackBar(content: Text("You already completed today's challenge! Come back tomorrow."))
+        );
+        return;
       }
-      
-      final provider = Provider.of<HabitProvider>(context, listen: false);
-      await provider.updateLogImage(widget.habit.id, date, finalPath);
-      await _loadLogs(); // Refresh
     }
+
+    // Launch Custom Experience
+    await showDialog(
+      context: context,
+      barrierDismissible: false, // Force flow
+      builder: (context) => _buildCompletionDialog(dayNum),
+    );
   }
-  
+
+  Widget _buildCompletionDialog(int dayNum) {
+    bool uploading = false;
+    return StatefulBuilder(
+      builder: (context, setState) {
+         return AlertDialog(
+           backgroundColor: const Color(0xFF1c1c1e),
+           content: Column(
+             mainAxisSize: MainAxisSize.min,
+             children: [
+                Text("Day $dayNum", style: GoogleFonts.spaceMono(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 16),
+                if (uploading) ...[
+                   const SizedBox(height: 20, width: 20),
+                   const Text("Uploading Proof...", style: TextStyle(color: Colors.white54)),
+                   const SizedBox(height: 20),
+                   SizedBox(
+                     height: 100,
+                     child: HourglassLoader(
+                       onCompleted: () async {
+                         Navigator.pop(context); // Close dialog
+                         await _loadLogs(); // Refresh grid
+                         ScaffoldMessenger.of(context).showSnackBar(
+                           const SnackBar(content: Text("Day Completed! Streak +1 🔥")),
+                         );
+                       },
+                     ),
+                   ),
+                ] else ...[
+                   Text("Stay committed. 66 Days.", style: GoogleFonts.inter(color: Colors.white70)),
+                   const SizedBox(height: 24),
+                   ElevatedButton.icon(
+                     onPressed: () async {
+                       // Pick Image Flow
+                       final picker = ImagePicker();
+                       final XFile? image = await picker.pickImage(source: ImageSource.gallery);
+                       if (image != null) {
+                           setState(() => uploading = true);
+                           await _saveImage(image);
+                       }
+                     },
+                     icon: const Icon(Icons.camera_alt),
+                     label: const Text("Upload Proof"),
+                     style: ElevatedButton.styleFrom(
+                       backgroundColor: const Color(0xFF4ECDC4),
+                       foregroundColor: Colors.black,
+                     ),
+                   )
+                ]
+             ],
+           ),
+         );
+      }
+    );
+  }
+
+  Future<void> _saveImage(XFile image) async {
+    String finalPath;
+    if (kIsWeb) {
+      final bytes = await image.readAsBytes();
+      final base64Image = base64Encode(bytes);
+      finalPath = 'data:image/jpeg;base64,$base64Image'; 
+    } else {
+      final directory = await getApplicationDocumentsDirectory();
+      final name = 'habit_${widget.habit.id}_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      finalPath = '${directory.path}/$name';
+      await File(image.path).copy(finalPath);
+    }
+    
+    // Mark done
+    final provider = Provider.of<HabitProvider>(context, listen: false);
+    // Add log implicitly via toggle? Or manual add.
+    // Provider.toggleHabit uses "Today" logic.
+    // Ideally we force "True" for today with image.
+    // Current toggleHabit doesn't accept image path directly.
+    // We strictly use: toggle to true, then update image.
+    
+    await provider.toggleHabit(widget.habit.id); // Ensures log creation
+    await provider.updateLogImage(widget.habit.id, DateTime.now(), finalPath);
+  }
+
   ImageProvider _getImageProvider(String path) {
     if (path.startsWith('data:image')) {
        final split = path.split(',');
        if (split.length > 1) {
           return MemoryImage(base64Decode(split[1]));
        }
-       return MemoryImage(base64Decode(path)); // Fallback
+       return MemoryImage(base64Decode(path));
     }
     return FileImage(File(path));
   }
 
   @override
   Widget build(BuildContext context) {
+    // Map logs to Day Index (1 to 66)
+    // Assuming strictly linear: 1st log = Day 1, 2nd log = Day 2...
+    final Map<int, String?> completedDays = {};
+    for (int i = 0; i < _logs.length; i++) {
+      if (i < 66) {
+        completedDays[i + 1] = _logs[i].imagePath;
+      }
+    }
+
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
@@ -102,15 +190,15 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
           )
         ],
       ),
-      body: Consumer<HabitProvider>(
-         builder: (context, provider, child) {
-           return SingleChildScrollView(
-             child: Padding(
-               padding: const EdgeInsets.all(16.0),
-               child: Column(
-                 crossAxisAlignment: CrossAxisAlignment.start,
-                 children: [
-                   // Stats Card
+      body: _isLoading 
+        ? const Center(child: CircularProgressIndicator())
+        : SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                   // Header Stats
                    Container(
                      padding: const EdgeInsets.all(24),
                      decoration: BoxDecoration(
@@ -121,108 +209,32 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
                      child: Row(
                        mainAxisAlignment: MainAxisAlignment.spaceAround,
                        children: [
-                         _buildStat(context, "🔥 Current", "${widget.habit.streak} Days"),
-                         _buildStat(context, "💎 Total", "${_logs.length} Days"), 
+                         Column(children: [
+                            Text("The Rule of 66", style: GoogleFonts.spaceMono(color: Colors.grey, fontSize: 12)),
+                            const SizedBox(height: 4),
+                            Text("${_logs.length}/66", style: GoogleFonts.inter(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.white)),
+                         ]),
                        ],
                      ),
                    ),
                    const SizedBox(height: 32),
+                   Text("Your Journey", style: GoogleFonts.spaceMono(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white70)),
+                   const SizedBox(height: 16),
                    
-                   // Folder Widget
-                   if (!_isLoading)
-                      Center(
-                        child: HabitGalleryFolder(
-                          label: "PROOF",
-                          child: SizedBox(
-                            height: 400, // Explicit height for Carousel inside folder
-                            child: StreakGalleryCarousel(
-                              logs: _logs,
-                              onAddPhoto: (date) => _pickImage(date),
-                              onDeletePhoto: (log) => _confirmDelete(context, log.date),
-                              onViewPhoto: (path) => _showFullImage(context, path, DateTime.now()),
-                            ),
-                          ),
-                        ),
-                      )
-                   else
-                      const Center(child: CircularProgressIndicator()),
+                   // The Grid
+                   ChallengeDayGrid(
+                     totalDays: 66,
+                     currentStreak: widget.habit.streak,
+                     completedDays: completedDays,
+                     onDayTap: (day) => _handleDayClickover(day),
+                     imageProviderBuilder: _getImageProvider,
+                   ),
                    
-                   const SizedBox(height: 100),
-                 ],
-               ),
-             ),
-           );
-          }
-       ),
-
-    );
-  }
-
-  Widget _buildStat(BuildContext context, String label, String value) {
-    return Column(
-      children: [
-        Text(value, style: GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.bold)),
-        Text(label, style: TextStyle(color: Colors.grey, fontSize: 12)),
-      ],
-    );
-  }
-
-  void _showFullImage(BuildContext context, String path, DateTime date) {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.close, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.delete, color: Colors.redAccent),
-            onPressed: () {
-               _confirmDelete(context, date).then((confirmed) {
-                  if (confirmed == true) {
-                    Navigator.pop(context); // Close viewer if deleted
-                  }
-               });
-            },
-          )
-        ],
-      ),
-      body: Center(
-        child: Hero(
-          tag: path,
-          child: Image(image: _getImageProvider(path)),
-        ),
-      ),
-    )));
-  }
-  
-  Future<bool?> _confirmDelete(BuildContext context, DateTime date) {
-    return showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1c1c1e),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text("Delete Proof", style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.bold)),
-        content: Text("Are you sure you want to delete this streak image?", style: GoogleFonts.inter(color: Colors.white70)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text("Cancel", style: TextStyle(color: Colors.grey)),
+                   const SizedBox(height: 80),
+                ],
+              ),
+            ),
           ),
-          TextButton(
-            onPressed: () async {
-               final provider = Provider.of<HabitProvider>(context, listen: false);
-               await provider.updateLogImage(widget.habit.id, date, null);
-               if(mounted) await _loadLogs();
-               Navigator.pop(context, true);
-            },
-            child: Text("Delete", style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
-          ),
-        ],
-      ),
     );
   }
 }

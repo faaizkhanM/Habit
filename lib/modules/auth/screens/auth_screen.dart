@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:projectapp/modules/onboarding/screens/onboarding_questionnaire.dart';
 import 'package:projectapp/modules/dashboard/screens/main_scaffold.dart';
@@ -83,6 +84,7 @@ class _AuthScreenState extends State<AuthScreen> {
       } else {
         await _authService.signUp(email: email, password: password);
         if (!mounted) return;
+        
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("Account created. Welcome to the struggle.")),
         );
@@ -94,29 +96,16 @@ class _AuthScreenState extends State<AuthScreen> {
     } catch (e) {
       if (!mounted) return;
       
-      // If login fails, suggest signing up
+      // If login fails, show the actual error
       if (_isLogin) {
-         showDialog(
-           context: context,
-           builder: (context) => AlertDialog(
-             backgroundColor: const Color(0xFF1c1c1e),
-             title: Text("Not found?", style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.bold)),
-             content: Text("That account doesn't seem to exist (or you typed it wrong). Want to create it?", style: GoogleFonts.inter(color: Colors.white70)),
-             actions: [
-               TextButton(
-                 onPressed: () => Navigator.pop(context),
-                 child: const Text("Try Again", style: TextStyle(color: Colors.grey)),
-               ),
-               TextButton(
-                 onPressed: () {
-                   Navigator.pop(context);
-                   setState(() {
-                     _isLogin = false;
-                   });
-                 },
-                 child: const Text("Sign Up", style: TextStyle(color: Color(0xFF00FF41), fontWeight: FontWeight.bold)),
-               ),
-             ],
+         // Check if it's a specific AuthException
+         final message = e is AuthException ? e.message : e.toString();
+         
+         ScaffoldMessenger.of(context).showSnackBar(
+           SnackBar(
+             content: Text("Login Failed: $message"),
+             backgroundColor: Colors.red,
+             duration: const Duration(seconds: 4),
            ),
          );
       } else {

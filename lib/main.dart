@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'core/theme/app_theme.dart';
 import 'data/providers/habit_provider.dart';
 
+import 'core/widgets/global_effects_wrapper.dart';
 import 'modules/splash/screens/splash_screen.dart';
 import 'modules/onboarding/screens/welcome_screen.dart';
 import 'modules/dashboard/screens/dashboard_screen.dart';
@@ -70,6 +71,9 @@ class HabitApp extends StatelessWidget {
           title: 'Habit',
           debugShowCheckedModeBanner: false,
           theme: settings.isDarkMode ? AppTheme.darkTheme : AppTheme.lightTheme,
+          builder: (context, child) {
+            return GlobalEffectsWrapper(child: child!);
+          },
           home: const SplashScreen(),
           routes: {
             '/welcome': (context) => const WelcomeScreen(),

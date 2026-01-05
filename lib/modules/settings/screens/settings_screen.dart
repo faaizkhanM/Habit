@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:image_picker/image_picker.dart';
+import 'dart:io';
 import '../../../data/models/settings.dart';
+import '../../../data/models/user_profile.dart';
 import '../../../core/constants/app_strings.dart';
 import 'dart:math' as math;
 
@@ -31,6 +34,60 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickImage(BuildContext context, UserProfile user) async {
+    final ImagePicker picker = ImagePicker();
+    final XFile? image = await picker.pickImage(source: ImageSource.gallery);
+
+    if (image != null) {
+      user.profilePicturePath = image.path;
+      user.save();
+      setState(() {}); // Rebuild to show image
+    }
+  }
+
+  void _showEditProfileDialog(BuildContext context, Box<Settings> settingsBox) {
+    final userBox = Hive.box<UserProfile>('user_profile');
+    final user = userBox.values.firstOrNull;
+    if (user == null) return;
+
+    final nameController = TextEditingController(text: user.name);
+    final ageController = TextEditingController(text: user.age.toString());
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text("Edit Profile", style: GoogleFonts.spaceMono(fontWeight: FontWeight.bold)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameController,
+              decoration: const InputDecoration(labelText: "Name"),
+            ),
+            TextField(
+              controller: ageController,
+              decoration: const InputDecoration(labelText: "Age"),
+              keyboardType: TextInputType.number,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text("Cancel")),
+          ElevatedButton(
+            onPressed: () {
+              user.name = nameController.text;
+              user.age = int.tryParse(ageController.text) ?? user.age;
+              user.save();
+              setState(() {});
+              Navigator.pop(context);
+            },
+            child: const Text("Save"),
+          ),
+        ],
+      ),
+    );
   }
 
   void _triggerSike(Box<Settings> box, Settings currentSettings) {
@@ -120,6 +177,34 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
 
               return ListView(
                 children: [
+                  // Profile Header
+                  ValueListenableBuilder(
+                    valueListenable: Hive.box<UserProfile>('user_profile').listenable(),
+                    builder: (context, Box<UserProfile> userBox, _) {
+                      final user = userBox.values.firstOrNull;
+                      return UserAccountsDrawerHeader(
+                        decoration: BoxDecoration(color: Theme.of(context).primaryColor),
+                        accountName: Text(user?.name ?? "Guest"),
+                        accountEmail: Text("Level ${user?.level ?? 1}"),
+                        currentAccountPicture: GestureDetector(
+                          onTap: () => _pickImage(context, user!),
+                          child: CircleAvatar(
+                            backgroundColor: Colors.white,
+                            backgroundImage: user?.profilePicturePath != null 
+                                ? FileImage(File(user!.profilePicturePath!)) 
+                                : null,
+                            child: user?.profilePicturePath == null 
+                                ? const Icon(Icons.add_a_photo, size: 40, color: Colors.grey) 
+                                : null,
+                          ),
+                        ),
+                        onDetailsPressed: () {
+                          _showEditProfileDialog(context, box);
+                        },
+                      );
+                    },
+                  ),
+                  
                   SwitchListTile(
                     title: Text(AppStrings.get('dark_mode', settings.languageCode), style: GoogleFonts.inter()),
                     subtitle: Text(

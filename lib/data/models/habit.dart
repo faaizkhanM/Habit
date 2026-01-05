@@ -10,7 +10,7 @@ class Habit extends HiveObject {
   @HiveField(1)
   String title;
 
-  @HiveField(2)
+  @HiveField(2, defaultValue: false)
   bool isCompleted;
 
   @HiveField(3)
@@ -37,13 +37,13 @@ class Habit extends HiveObject {
   @HiveField(10)
   String? reminderTime;
 
-  @HiveField(11)
+  @HiveField(11, defaultValue: false)
   bool autoCompleteBySensor;
 
   @HiveField(12)
   int difficulty;
 
-  @HiveField(13)
+  @HiveField(13, defaultValue: true)
   final bool isActive;
 
   @HiveField(14)

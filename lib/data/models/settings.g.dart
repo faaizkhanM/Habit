@@ -18,10 +18,10 @@ class SettingsAdapter extends TypeAdapter<Settings> {
     };
     return Settings(
       personalityMode: fields[0] as String,
-      showHiddenRoast: fields[1] as bool,
+      showHiddenRoast: fields[1] == null ? true : fields[1] as bool,
       languageCode: fields[2] as String,
-      isDarkMode: fields[3] as bool,
-      notificationsEnabled: fields[4] as bool,
+      isDarkMode: fields[3] == null ? true : fields[3] as bool,
+      notificationsEnabled: fields[4] == null ? true : fields[4] as bool,
     );
   }
 

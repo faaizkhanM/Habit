@@ -6,16 +6,19 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../data/providers/habit_provider.dart';
 import '../../../core/utils/roast_helper.dart';
 import '../widgets/habit_tile.dart';
+import '../widgets/daily_receipt_modal.dart';
 import '../widgets/weekly_progress_chart.dart';
 import '../widgets/running_snackbar.dart';
 import '../widgets/habit_fitness_vinyl_stack.dart';
 import '../widgets/habit_fitness_vinyl_stack.dart';
 import '../../habits/screens/add_edit_habit_screen.dart';
+import '../../habits/widgets/flip_habit_card.dart';
 import '../../settings/screens/settings_screen.dart';
 import '../widgets/rpg_header.dart';
 import '../../habits/screens/habit_detail_screen.dart';
 import '../widgets/walking_stats_card.dart';
 import 'rewards_screen.dart';
+import '../../social/screens/community_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -53,9 +56,46 @@ class DashboardScreen extends StatelessWidget {
                       ),
                     ),
                     actions: [
+                      // Receipt Button
+                      Container(
+                        margin: const EdgeInsets.only(right: 8),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).cardColor.withValues(alpha: 0.5),
+                          shape: BoxShape.circle,
+                        ),
+                        child: IconButton(
+                          icon: const Icon(Icons.receipt_long, size: 24),
+                          onPressed: () {
+                             showModalBottomSheet(
+                               context: context,
+                               isScrollControlled: true,
+                               backgroundColor: Colors.transparent,
+                               builder: (context) => const DailyReceiptModal(),
+                             );
+                          },
+                        ),
+                      ),
                       // Rewards and Settings moved to BottomNavBar
                       // Only Add button remains in the actions or move it to FAB?
                       // Keeping Add button here for now.
+                      // Vinyl Info Button
+                      Container(
+                        margin: const EdgeInsets.only(right: 8),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).cardColor.withValues(alpha: 0.5),
+                          shape: BoxShape.circle,
+                        ),
+                        child: IconButton(
+                          icon: const Icon(Icons.forum_outlined, size: 24), // Community icon
+                          onPressed: () {
+                             Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (context) => const CommunityScreen()),
+                            );
+                          },
+                        ),
+                      ),
+                      
                       // Vinyl Info Button
                       Container(
                         margin: const EdgeInsets.only(right: 8),
@@ -165,37 +205,7 @@ class DashboardScreen extends StatelessWidget {
                         crossAxisSpacing: 12,
                         childCount: habits.length,
                         itemBuilder: (context, index) {
-                          return HabitTile(
-                            habit: habits[index],
-                            onTap: () {
-                              habitProvider.toggleHabit(habits[index].id);
-                              // Show running snackbar regardless of status
-                              ScaffoldMessenger.of(context).clearSnackBars(); // Clear previous to prevent stacking
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: RunningSnackBar(
-                                    message: RoastHelper.getRunningQuote(),
-                                    onUndo: () => habitProvider.toggleHabit(habits[index].id),
-                                  ),
-                                  behavior: SnackBarBehavior.floating,
-                                  backgroundColor: Colors.transparent,
-                                  elevation: 0,
-                                  duration: const Duration(seconds: 2), // Shorter duration for frequent toggles
-                                ),
-                              );
-                            },
-                            onLongPress: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => HabitDetailScreen(habit: habits[index]),
-                                ),
-                              ).then((_) {
-                                // Trigger rebuild if returned
-                                habitProvider.notifyListeners(); 
-                              });
-                            },
-                          );
+                          return FlipHabitCard(habit: habits[index]);
                         },
                       ),
                     ),

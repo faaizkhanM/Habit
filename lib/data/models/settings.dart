@@ -7,16 +7,16 @@ class Settings extends HiveObject {
   @HiveField(0)
   final String personalityMode; // 'roast' or 'wholesome'
 
-  @HiveField(1)
+  @HiveField(1, defaultValue: true)
   final bool showHiddenRoast;
 
   @HiveField(2)
   final String languageCode;
 
-  @HiveField(3)
+  @HiveField(3, defaultValue: true)
   final bool isDarkMode;
 
-  @HiveField(4)
+  @HiveField(4, defaultValue: true)
   final bool notificationsEnabled;
 
   Settings({

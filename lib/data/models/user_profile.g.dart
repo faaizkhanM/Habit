@@ -33,13 +33,14 @@ class UserProfileAdapter extends TypeAdapter<UserProfile> {
       level: fields[12] == null ? 1 : fields[12] as int,
       gold: fields[13] == null ? 0.0 : fields[13] as double,
       classType: fields[14] as String,
+      profilePicturePath: fields[16] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, UserProfile obj) {
     writer
-      ..writeByte(16)
+      ..writeByte(17)
       ..writeByte(0)
       ..write(obj.name)
       ..writeByte(1)
@@ -71,7 +72,9 @@ class UserProfileAdapter extends TypeAdapter<UserProfile> {
       ..writeByte(14)
       ..write(obj.classType)
       ..writeByte(15)
-      ..write(obj.userId);
+      ..write(obj.userId)
+      ..writeByte(16)
+      ..write(obj.profilePicturePath);
   }
 
   @override
