@@ -14,85 +14,9 @@ class RpgHeader extends StatefulWidget {
 
 class _RpgHeaderState extends State<RpgHeader> {
   
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-       _checkName();
-    });
-  }
 
-  void _checkName() {
-    final box = Hive.box<UserProfile>('user_profile');
-    final user = box.values.firstOrNull;
-    if (user != null && user.name == "Adventurer") {
-      _showNameDialog(context, user);
-    }
-  }
 
-  void _showNameDialog(BuildContext context, UserProfile user) {
-    final controller = TextEditingController();
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1c1c1e),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text("Who are you again?", style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.bold)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text("I seem to have forgotten your name. Remind me so I can roast you properly.", style: GoogleFonts.inter(color: Colors.white70)),
-            const SizedBox(height: 16),
-            TextField(
-              controller: controller,
-              style: const TextStyle(color: Colors.white),
-              decoration: const InputDecoration(
-                hintText: "Enter your name",
-                hintStyle: TextStyle(color: Colors.white30),
-                enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.white30)),
-                focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: Color(0xFF00FF41))),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              if (controller.text.isNotEmpty) {
-                 // 1. Update Hive
-                 final newProfile = UserProfile(
-                   userId: user.userId,
-                   name: controller.text.trim(),
-                   age: user.age,
-                   sleepHours: user.sleepHours,
-                   weightKg: user.weightKg,
-                   heightCm: user.heightCm,
-                   allergies: user.allergies,
-                   weakPoints: user.weakPoints,
-                   languageCode: user.languageCode,
-                   createdAt: user.createdAt,
-                   hp: user.hp,
-                   maxHp: user.maxHp,
-                   xp: user.xp,
-                   level: user.level,
-                   gold: user.gold,
-                   classType: user.classType,
-                 );
-                 await Hive.box<UserProfile>('user_profile').put(user.key, newProfile);
-                 
-                 // 2. Sync to Cloud
-                 await CloudSyncService().uploadProfile();
-                 
-                 if(mounted) Navigator.pop(context);
-              }
-            },
-            child: const Text("Confirm Identity", style: TextStyle(color: Color(0xFF00FF41), fontWeight: FontWeight.bold)),
-          ),
-        ],
-      ),
-    );
-  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -140,16 +64,13 @@ class _RpgHeaderState extends State<RpgHeader> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            GestureDetector(
-                              onDoubleTap: () => _showNameDialog(context, user),
-                              child: Text(
+                              Text(
                                 user.name.toUpperCase(),
                                 style: GoogleFonts.inter(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 16,
                                 ),
                               ),
-                            ),
                             Row(
                               children: [
                                 const Icon(Icons.monetization_on, color: Colors.amber, size: 16),

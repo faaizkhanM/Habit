@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:provider/provider.dart';
+import '../../../data/providers/reward_provider.dart';
 import '../../../data/models/user_profile.dart';
 import '../../../data/models/badge_model.dart';
 
@@ -24,9 +26,13 @@ class RewardsScreen extends StatelessWidget {
             labelStyle: GoogleFonts.spaceMono(fontWeight: FontWeight.bold),
             tabs: const [
               Tab(text: "Unlocked"),
-              Tab(text: "Available"),
+              Tab(text: "Shop"),
             ],
           ),
+        ),
+        floatingActionButton: FloatingActionButton(
+          child: const Icon(Icons.add),
+          onPressed: () => _showAddRewardDialog(context),
         ),
         body: ValueListenableBuilder(
           valueListenable: Hive.box<UserProfile>('user_profile').listenable(),
@@ -232,13 +238,6 @@ class RewardsScreen extends StatelessWidget {
   }
 
   Widget _buildAvailableTab(BuildContext context, UserProfile user, List<BadgeItem> lockedBadges) {
-    // Combines Locked Badges + Shop
-    final shopItems = [
-      {'title': 'Watch a Movie', 'cost': 20.0, 'icon': '🎬'},
-      {'title': 'Eat some Pizza', 'cost': 15.0, 'icon': '🍕'},
-      {'title': '1 Hour Gaming', 'cost': 10.0, 'icon': '🎮'},
-    ];
-
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -257,40 +256,117 @@ class RewardsScreen extends StatelessWidget {
             const SizedBox(height: 24),
           ],
           
-          Text("Rewards Shop", style: GoogleFonts.spaceMono(fontWeight: FontWeight.bold)),
+          Text("Custom Rewards Shop", style: GoogleFonts.spaceMono(fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
-          ListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: shopItems.length,
-            itemBuilder: (context, index) {
-              final item = shopItems[index];
-              final canAfford = user.gold >= (item['cost'] as double);
-              return ListTile(
-                leading: Text(item['icon'] as String, style: const TextStyle(fontSize: 24)),
-                title: Text(item['title'] as String),
-                trailing: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: canAfford ? Colors.amber : Colors.grey,
-                    foregroundColor: Colors.black,
-                  ),
-                  onPressed: () {
-                     if (canAfford) {
-                        user.gold -= (item['cost'] as double);
-                        user.save();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text("Bought ${item['title']}!")),
-                        );
-                     } else {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text("Not enough gold!")),
-                        );
-                     }
-                  },
-                  child: Text("${item['cost']} G"),
-                ),
+          
+          Consumer<RewardProvider>(
+            builder: (context, provider, _) {
+              if (provider.rewards.isEmpty) {
+                return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    child: Center(child: Text("No rewards added yet. Create one!", style: TextStyle(color: Colors.grey[600])))
+                );
+              }
+              
+              return ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: provider.rewards.length,
+                itemBuilder: (context, index) {
+                  final reward = provider.rewards[index];
+                  final canAfford = user.gold >= reward.cost;
+                  
+                  return Card(
+                    child: ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: Colors.transparent, 
+                        child: Text(reward.icon, style: const TextStyle(fontSize: 24))
+                      ),
+                      title: Text(reward.title),
+                      subtitle: Text("${reward.cost.toInt()} Gold"),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.delete, color: Colors.redAccent, size: 20),
+                            onPressed: () => provider.deleteReward(reward.id),
+                          ),
+                          const SizedBox(width: 8),
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: canAfford ? Colors.amber : Colors.grey,
+                              foregroundColor: Colors.black,
+                            ),
+                            onPressed: () async {
+                               if (canAfford) {
+                                  final success = await provider.buyReward(reward);
+                                  if (success) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(content: Text("Redeemed '${reward.title}'! Enjoy.")),
+                                      );
+                                  }
+                               } else {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text("Not enough gold! Work harder.")),
+                                  );
+                               }
+                            },
+                            child: const Text("Buy"),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
               );
             },
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showAddRewardDialog(BuildContext context) {
+    final titleController = TextEditingController();
+    final costController = TextEditingController();
+    String selectedIcon = '🎁';
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text("Add Custom Reward", style: GoogleFonts.spaceMono(fontWeight: FontWeight.bold)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: titleController,
+              decoration: const InputDecoration(labelText: "Title (e.g. Cheat Meal)"),
+            ),
+            TextField(
+              controller: costController,
+              decoration: const InputDecoration(labelText: "Cost (Gold)"),
+              keyboardType: TextInputType.number,
+            ),
+            const SizedBox(height: 16),
+            const Text("Icon: 🎁 (Default for now)"), 
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("Cancel"),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final title = titleController.text;
+              final cost = double.tryParse(costController.text);
+              
+              if (title.isNotEmpty && cost != null) {
+                Provider.of<RewardProvider>(context, listen: false).addReward(title, cost, selectedIcon);
+                Navigator.pop(context);
+              }
+            },
+            child: const Text("Create"),
           ),
         ],
       ),

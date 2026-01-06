@@ -54,9 +54,10 @@ class _AuthScreenState extends State<AuthScreen> {
         final hasProfile = userBox.values.any((p) => p.userId == userId);
 
         if (hasProfile) {
-           Navigator.pushReplacement(
+           Navigator.pushAndRemoveUntil(
             context,
             MaterialPageRoute(builder: (context) => const MainScaffold()),
+            (route) => false,
           );
         } else {
            // Logged in but missing profile? create default one to skip onboarding
@@ -76,9 +77,10 @@ class _AuthScreenState extends State<AuthScreen> {
            
            await userBox.add(defaultProfile);
            
-           Navigator.pushReplacement(
+           Navigator.pushAndRemoveUntil(
             context,
             MaterialPageRoute(builder: (context) => const MainScaffold()),
+            (route) => false,
           );
         }
       } else {

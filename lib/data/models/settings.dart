@@ -19,11 +19,15 @@ class Settings extends HiveObject {
   @HiveField(4, defaultValue: true)
   final bool notificationsEnabled;
 
+  @HiveField(5, defaultValue: false)
+  final bool hasSeenOnboardingSummary;
+
   Settings({
     this.personalityMode = 'roast',
     this.showHiddenRoast = true,
     this.languageCode = 'en',
     this.isDarkMode = true,
     this.notificationsEnabled = true,
+    this.hasSeenOnboardingSummary = false,
   });
 }

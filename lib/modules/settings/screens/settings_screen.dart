@@ -7,6 +7,8 @@ import '../../../data/models/settings.dart';
 import '../../../data/models/user_profile.dart';
 import '../../../core/constants/app_strings.dart';
 import 'dart:math' as math;
+import 'data_inspector_screen.dart';
+import '../../../data/services/cloud_sync_service.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -282,6 +284,43 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                     trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                     onTap: () {
                       _showLanguageDialog(box, settings);
+                    },
+                  ),
+                  const Divider(),
+                  ListTile(
+                    leading: const Icon(Icons.bug_report, color: Colors.grey),
+                    title: Text(
+                      "Data Inspector (Debug)",
+                      style: GoogleFonts.inter(color: Colors.grey),
+                    ),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (context) => const DataInspectorScreen()),
+                      );
+                    },
+                  ),
+                  const Divider(),
+                  ListTile(
+                    leading: const Icon(Icons.cloud_sync, color: Colors.blueAccent),
+                    title: Text(
+                      "Sync with Cloud",
+                      style: GoogleFonts.inter(color: Colors.blueAccent, fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: Text(
+                      "Backup & Restore Data (Supabase)",
+                      style: GoogleFonts.inter(fontSize: 10, color: Colors.grey),
+                    ),
+                    onTap: () async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      messenger.showSnackBar(const SnackBar(content: Text("Syncing data...")));
+                      
+                      try {
+                        await CloudSyncService().syncAll();
+                        messenger.showSnackBar(const SnackBar(content: Text("Sync Complete! ✅")));
+                      } catch (e) {
+                         messenger.showSnackBar(SnackBar(content: Text("Sync Failed: $e")));
+                      }
                     },
                   ),
                   const Divider(),

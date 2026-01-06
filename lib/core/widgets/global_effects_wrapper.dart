@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:confetti/confetti.dart';
 import '../../data/models/user_profile.dart';
+import '../../data/providers/global_effects_provider.dart';
+import 'package:provider/provider.dart';
 
 class GlobalEffectsWrapper extends StatefulWidget {
   final Widget child;
@@ -76,6 +78,12 @@ class _GlobalEffectsWrapperState extends State<GlobalEffectsWrapper> {
 
   @override
   Widget build(BuildContext context) {
+    // Listen to global effects
+    final effectsProvider = Provider.of<GlobalEffectsProvider>(context);
+    if (effectsProvider.shouldPlayConfetti) {
+       _confettiController.play();
+    }
+
     return ValueListenableBuilder(
       valueListenable: Hive.box<UserProfile>('user_profile').listenable(),
       builder: (context, Box<UserProfile> box, _) {

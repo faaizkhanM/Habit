@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'core/theme/app_theme.dart';
 import 'data/providers/habit_provider.dart';
+import 'data/providers/reward_provider.dart';
+import 'data/providers/global_effects_provider.dart';
+import 'data/providers/fitness_provider.dart';
 
 import 'core/widgets/global_effects_wrapper.dart';
 import 'modules/splash/screens/splash_screen.dart';
@@ -51,7 +54,10 @@ void main() async {
   runApp(
     MultiProvider(
       providers: [
+        ChangeNotifierProvider(create: (_) => GlobalEffectsProvider()),
         ChangeNotifierProvider(create: (_) => HabitProvider(habitService)),
+        ChangeNotifierProvider(create: (_) => RewardProvider()),
+        ChangeNotifierProvider(create: (_) => FitnessProvider()),
       ],
       child: const HabitApp(),
     ),

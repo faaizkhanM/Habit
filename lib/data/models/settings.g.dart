@@ -22,13 +22,14 @@ class SettingsAdapter extends TypeAdapter<Settings> {
       languageCode: fields[2] as String,
       isDarkMode: fields[3] == null ? true : fields[3] as bool,
       notificationsEnabled: fields[4] == null ? true : fields[4] as bool,
+      hasSeenOnboardingSummary: fields[5] == null ? false : fields[5] as bool,
     );
   }
 
   @override
   void write(BinaryWriter writer, Settings obj) {
     writer
-      ..writeByte(5)
+      ..writeByte(6)
       ..writeByte(0)
       ..write(obj.personalityMode)
       ..writeByte(1)
@@ -38,7 +39,9 @@ class SettingsAdapter extends TypeAdapter<Settings> {
       ..writeByte(3)
       ..write(obj.isDarkMode)
       ..writeByte(4)
-      ..write(obj.notificationsEnabled);
+      ..write(obj.notificationsEnabled)
+      ..writeByte(5)
+      ..write(obj.hasSeenOnboardingSummary);
   }
 
   @override

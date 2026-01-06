@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../../data/models/habit.dart';
 import '../../../data/models/habit_log.dart';
 import '../../../data/providers/habit_provider.dart';
+import '../../../data/providers/global_effects_provider.dart';
 import '../widgets/challenge_day_grid.dart';
 import '../../dashboard/widgets/habit_tile.dart'; // Reuse front
 import '../../dashboard/widgets/hourglass_loader.dart';
@@ -149,6 +150,10 @@ class _FlipHabitCardState extends State<FlipHabitCard> with SingleTickerProvider
       if (mounted) {
         setState(() => _isUploading = false);
         await _loadLogs(); // Refresh grid
+        
+        // Trigger Confetti
+        Provider.of<GlobalEffectsProvider>(context, listen: false).triggerConfetti();
+        
         messenger.showSnackBar(
            const SnackBar(content: Text("Proof Uploaded! Streak +1 🔥"))
         );

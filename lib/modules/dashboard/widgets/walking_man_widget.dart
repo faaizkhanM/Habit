@@ -1,5 +1,7 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../../data/providers/fitness_provider.dart';
 
 class WalkingManWidget extends StatefulWidget {
   final Color color;
@@ -35,20 +37,31 @@ class _WalkingManWidgetState extends State<WalkingManWidget> with SingleTickerPr
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: widget.size,
-      height: widget.size,
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, child) {
-          return CustomPaint(
-            painter: _WalkingManPainter(
-              progress: _controller.value,
-              color: widget.color,
-            ),
-          );
-        },
-      ),
+    return Consumer<FitnessProvider>(
+      builder: (context, fitness, child) {
+        // Control animation based on status
+        if (fitness.isWalking && !_controller.isAnimating) {
+          _controller.repeat();
+        } else if (!fitness.isWalking && _controller.isAnimating) {
+          _controller.stop();
+        }
+
+        return SizedBox(
+          width: widget.size,
+          height: widget.size,
+          child: AnimatedBuilder(
+            animation: _controller,
+            builder: (context, child) {
+              return CustomPaint(
+                painter: _WalkingManPainter(
+                  progress: _controller.value,
+                  color: widget.color,
+                ),
+              );
+            },
+          ),
+        );
+      },
     );
   }
 }

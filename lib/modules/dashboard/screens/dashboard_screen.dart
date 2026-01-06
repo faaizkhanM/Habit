@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:intl/intl.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import '../../../data/providers/habit_provider.dart';
 import '../../../core/utils/roast_helper.dart';
 import '../widgets/habit_tile.dart';
@@ -20,8 +21,98 @@ import '../widgets/walking_stats_card.dart';
 import 'rewards_screen.dart';
 import '../../social/screens/community_screen.dart';
 
-class DashboardScreen extends StatelessWidget {
+import 'package:projectapp/data/models/settings.dart';
+import 'package:projectapp/data/models/user_profile.dart';
+import 'package:projectapp/modules/dashboard/widgets/onboarding_summary_modal.dart';
+
+class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
+
+  @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _runChecks());
+  }
+
+  Future<void> _runChecks() async {
+    await _checkName();
+    if (mounted) await _checkOnboardingSummary();
+  }
+
+  Future<void> _checkName() async {
+    final box = await Hive.openBox<UserProfile>('user_profile');
+    final user = box.values.firstOrNull;
+    if (user != null && user.name == "Adventurer") {
+      if (mounted) await _showNameDialog(context, user);
+    }
+  }
+
+  Future<void> _showNameDialog(BuildContext context, UserProfile user) async {
+    final controller = TextEditingController();
+    await showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF1c1c1e),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text("Who are you again?", style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.bold)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text("I seem to have forgotten your name. Remind me so I can roast you properly.", style: GoogleFonts.inter(color: Colors.white70)),
+            const SizedBox(height: 16),
+            TextField(
+              controller: controller,
+              style: const TextStyle(color: Colors.white),
+              decoration: const InputDecoration(
+                hintText: "Enter your name",
+                hintStyle: TextStyle(color: Colors.white30),
+                enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.white30)),
+                focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: Color(0xFF00FF41))),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              if (controller.text.isNotEmpty) {
+                 // 1. Update Hive
+                 user.name = controller.text.trim();
+                 await user.save();
+                 
+                 // 2. Sync to Cloud (Lazy sync for now or import service)
+                 // For now just save locally to unblock UI
+                 
+                 if(mounted) Navigator.pop(context);
+              }
+            },
+            child: const Text("Confirm Identity", style: TextStyle(color: Color(0xFF00FF41), fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _checkOnboardingSummary() async {
+    final box = await Hive.openBox<Settings>('settings');
+    final settings = box.get('current') ?? Settings();
+    
+    if (!settings.hasSeenOnboardingSummary) {
+      if (!mounted) return;
+      await showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (context) => const OnboardingSummaryModal(),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -218,6 +309,6 @@ class DashboardScreen extends StatelessWidget {
       ),
     );
   }
-
-
 }
+
+
