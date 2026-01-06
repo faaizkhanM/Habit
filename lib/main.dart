@@ -5,6 +5,7 @@ import 'data/providers/habit_provider.dart';
 import 'data/providers/reward_provider.dart';
 import 'data/providers/global_effects_provider.dart';
 import 'data/providers/fitness_provider.dart';
+import 'data/providers/community_provider.dart';
 
 import 'core/widgets/global_effects_wrapper.dart';
 import 'modules/splash/screens/splash_screen.dart';
@@ -58,6 +59,7 @@ void main() async {
         ChangeNotifierProvider(create: (_) => HabitProvider(habitService)),
         ChangeNotifierProvider(create: (_) => RewardProvider()),
         ChangeNotifierProvider(create: (_) => FitnessProvider()),
+        ChangeNotifierProvider(create: (_) => CommunityProvider()),
       ],
       child: const HabitApp(),
     ),

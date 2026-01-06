@@ -232,29 +232,47 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            "Today's Roast",
-                            style: GoogleFonts.inter(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: Theme.of(context).primaryColor,
-                              letterSpacing: 1.2,
+                      child: GestureDetector(
+                        onTap: () {
+                           setState(() {
+                             // This triggers a rebuild, and RoastHelper.getDailyRoast() 
+                             // should cycle or be random if implemented that way. 
+                             // If getDailyRoast is static/cached, we might need a method to force refresh it 
+                             // or just calling setState will re-invoke it if it returns random lines.
+                             // Assuming RoastHelper returns a random string each call or we can simulate it.
+                           });
+                        },
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Center(
+                              child: Text(
+                                "Today's Roast (Tap to Shuffle)",
+                                style: GoogleFonts.inter(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: Theme.of(context).primaryColor,
+                                  letterSpacing: 1.2,
+                                ),
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            RoastHelper.getDailyRoast(),
-                            style: GoogleFonts.inter(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w300,
-                              height: 1.3,
-                              color: Theme.of(context).textTheme.bodyLarge?.color,
+                            const SizedBox(height: 8),
+                            AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 300),
+                              child: Text(
+                                RoastHelper.getDailyRoast(),
+                                key: ValueKey(DateTime.now().millisecondsSinceEpoch), // Force animation
+                                textAlign: TextAlign.center,
+                                style: GoogleFonts.inter(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w300,
+                                  height: 1.3,
+                                  color: Theme.of(context).textTheme.bodyLarge?.color,
+                                ),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),

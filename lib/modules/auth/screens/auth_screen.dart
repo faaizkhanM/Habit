@@ -35,9 +35,7 @@ class _AuthScreenState extends State<AuthScreen> {
     final password = _passwordController.text.trim();
 
     if (email.isEmpty || password.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Enter email and password, genius.")),
-      );
+      _showSnack("Please enter both email and password.");
       setState(() => _isLoading = false);
       return;
     }
@@ -47,7 +45,6 @@ class _AuthScreenState extends State<AuthScreen> {
         await _authService.signIn(email: email, password: password);
         if (!mounted) return;
         
-        // Check if user has profile data
         // Check if user has profile data
         final userBox = await Hive.openBox<UserProfile>('user_profile');
         final userId = _authService.currentUser?.id;
@@ -60,10 +57,10 @@ class _AuthScreenState extends State<AuthScreen> {
             (route) => false,
           );
         } else {
-           // Logged in but missing profile? create default one to skip onboarding
+           // Create default profile
            final defaultProfile = UserProfile(
              userId: userId!,
-             name: "Adventurer", // Default name
+             name: "New Athlete",
              age: 25,
              sleepHours: 7,
              weightKg: 70,
@@ -87,112 +84,201 @@ class _AuthScreenState extends State<AuthScreen> {
         await _authService.signUp(email: email, password: password);
         if (!mounted) return;
         
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Account created. Welcome to the struggle.")),
-        );
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const OnboardingQuestionnaire()),
+        // Show verification dialog
+        await showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) => AlertDialog(
+            title: const Text("Check your Inbox"),
+            content: Text("We've sent a verification link to $email.\nPlease verify your email to continue."),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context); // Close dialog
+                  // Optionally switch to login mode here or prevent navigation until verified
+                  setState(() => _isLogin = true);
+                }, 
+                child: const Text("OK"),
+              ),
+            ],
+          ),
         );
       }
     } catch (e) {
       if (!mounted) return;
-      
-      // If login fails, show the actual error
-      if (_isLogin) {
-         // Check if it's a specific AuthException
-         final message = e is AuthException ? e.message : e.toString();
-         
-         ScaffoldMessenger.of(context).showSnackBar(
-           SnackBar(
-             content: Text("Login Failed: $message"),
-             backgroundColor: Colors.red,
-             duration: const Duration(seconds: 4),
-           ),
-         );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Error: ${e.toString().split('Exception: ').last}")),
-        );
-      }
+      final message = e is AuthException ? e.message : "An unexpected error occurred.";
+      _showSnack(message, isError: true);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
+  Future<void> _resetPassword() async {
+    final email = _emailController.text.trim();
+    if (email.isEmpty) {
+      _showSnack("Please enter your email address first.");
+      return;
+    }
+
+    try {
+      await _authService.resetPasswordForEmail(email);
+      if (!mounted) return;
+      
+      showDialog(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text("Reset Email Sent"),
+          content: Text("Check $email for the password reset link."),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text("OK"),
+            ),
+          ],
+        ),
+      );
+    } catch (e) {
+      final message = e is AuthException ? e.message : "Failed to send reset email.";
+      _showSnack(message, isError: true);
+    }
+  }
+
+  void _showSnack(String message, {bool isError = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError ? Colors.redAccent.shade200 : Colors.black87,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        margin: const EdgeInsets.all(16),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                _isLogin ? "Back again?" : "Let's pretend.",
-                style: GoogleFonts.spaceMono(
-                  fontSize: 32,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: -1,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                _isLogin 
-                    ? "Proud of you... kind of." 
-                    : "Let's pretend you have your life together. Sign up?",
-                style: GoogleFonts.inter(
-                  fontSize: 16,
-                  color: Theme.of(context).textTheme.bodyMedium?.color?.withValues(alpha: 0.7),
-                ),
-              ),
-              const SizedBox(height: 48),
-              TextField(
-                controller: _emailController,
-                decoration: const InputDecoration(
-                  labelText: "Email",
-                  prefixIcon: Icon(Icons.email_outlined),
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _passwordController,
-                obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: "Password",
-                  prefixIcon: Icon(Icons.lock_outline),
-                ),
-              ),
-              const Spacer(),
-              SizedBox(
-                width: double.infinity,
-                height: 56,
-                child: ElevatedButton(
-                  onPressed: _isLoading ? null : _submit,
-                  child: _isLoading 
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : Text(_isLogin ? "Log In" : "Sign Up"),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Center(
-                child: TextButton(
-                  onPressed: () {
-                    setState(() {
-                      _isLogin = !_isLogin;
-                    });
-                  },
-                  child: Text(
-                    _isLogin ? "New here? Sign up." : "Already have an account? Log in.",
-                    style: GoogleFonts.inter(
-                      color: Theme.of(context).textTheme.bodyMedium?.color?.withValues(alpha: 0.5),
+        child: Center(
+          child: SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 450), // Mobile readable width
+              child: Padding(
+                padding: const EdgeInsets.all(32.0),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Minimal Header
+                    Text(
+                      _isLogin ? "Welcome\nBack" : "Create\nAccount",
+                      style: GoogleFonts.outfit(
+                        fontSize: 42,
+                        fontWeight: FontWeight.bold,
+                        height: 1.1,
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
+                      textAlign: TextAlign.start,
                     ),
-                  ),
+                    const SizedBox(height: 12),
+                    Text(
+                      _isLogin 
+                          ? "Enter your details to continue." 
+                          : "Join us and start your journey today.",
+                      style: GoogleFonts.outfit(
+                        fontSize: 16,
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                      ),
+                    ),
+                    const SizedBox(height: 48),
+
+                    // Clean Form
+                    TextField(
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: const InputDecoration(
+                        labelText: "Email",
+                        prefixIcon: Icon(Icons.email_outlined),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    TextField(
+                      controller: _passwordController,
+                      obscureText: true,
+                      decoration: const InputDecoration(
+                        labelText: "Password",
+                        prefixIcon: Icon(Icons.lock_outline),
+                      ),
+                    ),
+                    
+                    if (_isLogin) ...[
+                      const SizedBox(height: 12),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: _resetPassword,
+                          child: Text(
+                            "Forgot Password?",
+                            style: TextStyle(
+                              color: Theme.of(context).primaryColor,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                    
+                    const SizedBox(height: 32),
+                    
+                    ElevatedButton(
+                      onPressed: _isLoading ? null : _submit,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Theme.of(context).primaryColor,
+                        padding: const EdgeInsets.symmetric(vertical: 18),
+                        elevation: 0,
+                      ),
+                      child: _isLoading 
+                        ? const SizedBox(
+                            width: 24, 
+                            height: 24, 
+                            child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)
+                          )
+                        : Text(
+                            _isLogin ? "Log In" : "Sign Up",
+                            style: const TextStyle(fontSize: 18),
+                        ),
+                    ),
+                    
+                    const SizedBox(height: 24),
+                    
+                    Center(
+                      child: TextButton(
+                        onPressed: () => setState(() => _isLogin = !_isLogin),
+                        child: RichText(
+                          text: TextSpan(
+                            text: _isLogin ? "New user? " : "Has account? ", // Shortened for clean look
+                            style: GoogleFonts.outfit(
+                              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6)
+                            ),
+                            children: [
+                              TextSpan(
+                                text: _isLogin ? "Register" : "Log In",
+                                style: GoogleFonts.outfit(
+                                  color: Theme.of(context).primaryColor,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),

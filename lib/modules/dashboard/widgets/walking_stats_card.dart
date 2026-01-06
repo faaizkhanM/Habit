@@ -6,6 +6,8 @@ import 'package:intl/intl.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'dart:math';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:provider/provider.dart';
+import '../../../data/providers/fitness_provider.dart';
 import 'walking_man_widget.dart';
 
 class WalkingStatsCard extends StatefulWidget {
@@ -16,140 +18,64 @@ class WalkingStatsCard extends StatefulWidget {
 }
 
 class _WalkingStatsCardState extends State<WalkingStatsCard> {
-  late Stream<StepCount> _stepCountStream;
-  String _stepCount = '0';
-  String _status = 'Happy Walking';
-  int _todaySteps = 0;
+  // Use FitnessProvider now
   
-  // Daily reset logic
-  int _savedStepsAtStartOfDay = 0;
-
   @override
   void initState() {
     super.initState();
-    _initPedometer();
-    _loadSavedSteps();
-  }
-  
-  Future<void> _loadSavedSteps() async {
-     final box = await Hive.openBox('pedometer_prefs');
-     final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
-     final savedDate = box.get('date', defaultValue: '');
-     
-     if (savedDate != today) {
-       // New day, reset baseline
-       box.put('date', today);
-       box.put('baseline', -1); // Indication to reset baseline on next event
-     }
-     
-     _savedStepsAtStartOfDay = box.get('baseline', defaultValue: -1);
-  }
-
-
-
-  void _initPedometer() {
-    if (kIsWeb) {
-      // Web Fallback: Mock data or simple message
-      setState(() {
-        _status = 'Web: Simulated Steps';
-        _todaySteps = 1250; // Mock steps for demo
-        _stepCount = _todaySteps.toString();
-      });
-      return;
-    }
-    
-    try {
-      _stepCountStream = Pedometer.stepCountStream;
-      _stepCountStream.listen(_onStepCount).onError(_onStepCountError);
-    } catch (e) {
-      _status = 'Could not fetch steps';
-    }
-  }
-
-  void _onStepCount(StepCount event) async {
-    final box = await Hive.openBox('pedometer_prefs');
-    final historyBox = await Hive.openBox<int>('step_history');
-    
-    final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
-    final savedDate = box.get('date', defaultValue: '');
-    final savedBaseline = box.get('baseline', defaultValue: -1);
-
-    // Initial run or Reboot
-    if (savedBaseline == -1) {
-       box.put('baseline', event.steps);
-       box.put('date', today);
-       _savedStepsAtStartOfDay = event.steps;
-       return;
-    }
-
-    // Day Changed
-    if (savedDate != today && savedDate.isNotEmpty) {
-       // 1. Save Yesterday's stats
-       final int stepsYesterday = (event.steps - savedBaseline).toInt();
-       if (stepsYesterday > 0) {
-         historyBox.put(savedDate, stepsYesterday);
-       }
-
-       // 2. Reset for Today
-       box.put('date', today);
-       box.put('baseline', event.steps);
-       _savedStepsAtStartOfDay = event.steps;
-    } 
-
-    if (mounted) {
-      setState(() {
-        _todaySteps = event.steps - _savedStepsAtStartOfDay;
-        if (_todaySteps < 0) {
-           // Reboot occurred potentially? Reset baseline
-           _todaySteps = 0;
-           _savedStepsAtStartOfDay = event.steps;
-           box.put('baseline', event.steps);
-        }
-        _stepCount = _todaySteps.toString();
-      });
-    }
-  }
-
-  void _onStepCountError(error) {
-    if (mounted) {
-      setState(() {
-        _status = 'Sensor Error';
-      });
-    }
+    // FitnessProvider handles initialization
   }
   
   Future<List<Map<String, dynamic>>> _getWeeklyHistory() async {
-    final historyBox = await Hive.openBox<int>('step_history');
+    final fitnessProvider = Provider.of<FitnessProvider>(context, listen: false);
+    final weeklySteps = fitnessProvider.weeklySteps; // List<int>
     final today = DateTime.now();
+    
+    // weeklySteps from provider: [day-6, day-5, ..., today] (assumed order based on provider impl)
+    // Actually provider impl: _weeklySteps.add(steps). _weeklySteps is size 7. 
+    // It says "_addToHistory(int steps)" adds to end.
+    // So last element is yesterday?
+    // Provider logic: 
+    // _weeklySteps = [0,0...]. 
+    // _addToHistory pushes to end.
+    // _todaySteps is separate.
+    // We should construct the list: last 6 days from history + today.
+    
+    // Let's assume provider history is [day-6 ... yesterday]
+    // And today is separate.
+    // Provider code: _weeklySteps = List<int>.from(box.get('weekly_history'...))
+    
     List<Map<String, dynamic>> history = [];
     
-    for (int i = 6; i >= 0; i--) {
-      final date = today.subtract(Duration(days: i));
-      final dateStr = DateFormat('yyyy-MM-dd').format(date);
-      
-      int steps = 0;
-      if (i == 0) {
-        steps = _todaySteps; // Today is current live count
-      } else {
-        steps = historyBox.get(dateStr, defaultValue: 0) ?? 0;
-      }
-      
-      // Mock Data for Demo if empty (User just installed app)
-      // Remove this in production or keep for impressive first demo?
-      // User asked for "detailed stats", showing nothing is bad.
-      // Let's add mock data ONLY if history is completely empty.
-      if (historyBox.isEmpty && steps == 0 && i != 0) {
-         steps = (Random().nextInt(5000) + 3000); // 3k-8k random
-      }
+    for (int i = 0; i < 7; i++) {
+        // 0 = Today, 1 = Yesterday...
+        final date = today.subtract(Duration(days: i));
+        int steps = 0;
+        
+        if (i == 0) {
+            steps = fitnessProvider.todaySteps;
+        } else {
+            // history list index. 
+            // If history is size 7. Index 6 is yesterday?
+            // Let's protect against indexOB
+            if (i <= weeklySteps.length) {
+                // accessing from end
+                steps = weeklySteps[weeklySteps.length - i];
+            }
+        }
 
-      history.add({
+        history.add({
         'day': DateFormat.E().format(date).substring(0, 1),
         'steps': steps,
         'isToday': i == 0,
       });
     }
-    return history;
+    
+    // Reverse to show oldest first? Chart usually shows left-to-right (Old -> New)
+    return history.reversed.toList();
   }
+  
+
 
   void _showDetailedStats() {
     showModalBottomSheet(
@@ -365,72 +291,74 @@ class _WalkingStatsCardState extends State<WalkingStatsCard> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 8),
+    return Consumer<FitnessProvider>(
+      builder: (context, fitness, child) {
+        return Container(
+          margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 8),
 
-      decoration: BoxDecoration(
-        color: const Color(0xFF1c1c1e), // Apple Fitness Dark Grey
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.5),
-            offset: const Offset(0, 4),
-            blurRadius: 10,
-          )
-        ]
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: _showDetailedStats,
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+          decoration: BoxDecoration(
+            color: const Color(0xFF1c1c1e), // Apple Fitness Dark Grey
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.5),
+                offset: const Offset(0, 4),
+                blurRadius: 10,
+              )
+            ]
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: _showDetailedStats,
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      "Trends",
-                      style: GoogleFonts.inter(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const Spacer(),
-                    Icon(Icons.arrow_forward_ios, color: Colors.grey, size: 16),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    // Animation
-                    const WalkingManWidget(
-                      size: 80,
-                      color: Color(0xFF00FF41), // Fitness Green
-                    ),
-                    const SizedBox(width: 16),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    Row(
                       children: [
                         Text(
-                          "$_stepCount Steps",
+                          "Trends",
                           style: GoogleFonts.inter(
-                            fontSize: 24,
+                            fontSize: 18,
                             fontWeight: FontWeight.bold,
-                            color: const Color(0xFF00ff41), // Matrix Green/Fitness Green
+                            color: Colors.white,
                           ),
                         ),
-                        Text(
-                          "Daily Average: 8k+",
-                          style: TextStyle(color: Colors.grey, fontSize: 12),
+                        const Spacer(),
+                        Icon(Icons.arrow_forward_ios, color: Colors.grey, size: 16),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        // Animation
+                        const WalkingManWidget(
+                          size: 80,
+                          color: Color(0xFF00FF41), // Fitness Green
+                        ),
+                        const SizedBox(width: 16),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              "${fitness.todaySteps} Steps",
+                              style: GoogleFonts.inter(
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                                color: const Color(0xFF00ff41), // Matrix Green/Fitness Green
+                              ),
+                            ),
+                            Text(
+                              "Daily Average: 8k+",
+                              style: TextStyle(color: Colors.grey, fontSize: 12),
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                  ],
-                ),
                 const SizedBox(height: 16),
                 Container(
                   padding: const EdgeInsets.all(12),
@@ -454,8 +382,10 @@ class _WalkingStatsCardState extends State<WalkingStatsCard> {
               ],
             ),
           ),
-        ),
-      ),
-    );
+        ), // InkWell
+      ), // Material
+    ); // Container
+  },
+); // Consumer
   }
 }

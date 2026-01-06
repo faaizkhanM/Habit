@@ -94,7 +94,7 @@ class FitnessProvider with ChangeNotifier {
     _demoTimer?.cancel();
     super.dispose();
   }
-}
+
 
   void _onPedestrianStatus(PedestrianStatus event) {
     _status = event.status;
@@ -141,6 +141,7 @@ class FitnessProvider with ChangeNotifier {
       }
       
       // Calculate today's steps
+      // Calculate today's steps
       _todaySteps = event.steps - _stepsOffset;
       if (_todaySteps < 0) {
         // Reboot happened? Pedometer reset to 0?
@@ -148,6 +149,9 @@ class FitnessProvider with ChangeNotifier {
         _todaySteps = event.steps;
         box.put('steps_offset', 0);
       }
+      
+      // Persist today's steps for restart
+      box.put('today_steps', _todaySteps);
     }
 
     notifyListeners();
@@ -164,8 +168,25 @@ class FitnessProvider with ChangeNotifier {
     final box = await Hive.openBox('fitness_data');
     _weeklySteps = List<int>.from(box.get('weekly_history', defaultValue: [0, 0, 0, 0, 0, 0, 0]));
     
-    // Also try to load today's saved steps if available?
-    // Actually Pedometer stream will update us immediately.
+    // Load persistent state to restore after restart
+    _stepsOffset = box.get('steps_offset', defaultValue: 0);
+    _todaySteps = box.get('today_steps', defaultValue: 0);
+    final lastDayStr = box.get('last_step_date');
+    
+    // Check if new day while app was closed
+    final now = DateTime.now();
+    final todayStr = "${now.year}-${now.month}-${now.day}";
+    
+    if (lastDayStr != todayStr && lastDayStr != null) {
+       // App was closed overnight
+       _addToHistory(_todaySteps); // Save yesterday's steps
+       _todaySteps = 0;
+       _stepsOffset = 0; // Will be reset on first event
+       box.put('today_steps', 0);
+       box.put('steps_offset', 0);
+       box.put('last_step_date', todayStr);
+    }
+
     notifyListeners();
   }
 
@@ -178,10 +199,5 @@ class FitnessProvider with ChangeNotifier {
     box.put('weekly_history', _weeklySteps);
   }
 
-  @override
-  void dispose() {
-    _stepSubscription?.cancel();
-    _statusSubscription?.cancel();
-    super.dispose();
-  }
+
 }

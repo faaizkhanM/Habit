@@ -7,46 +7,47 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      scaffoldBackgroundColor: AppColors.background,
-      primaryColor: AppColors.primary,
-      cardColor: AppColors.surface,
-      
+      scaffoldBackgroundColor: const Color(0xFF050B14), // Deep Blue/Black
+      primaryColor: const Color(0xFF00F0FF), // Neon Cyan
+      cardColor: const Color(0xFF0F172A), // Dark Blue Grey
+
       colorScheme: const ColorScheme.dark(
-        primary: AppColors.primary,
-        secondary: AppColors.secondary,
-        surface: AppColors.surface,
-        error: AppColors.error,
-        onPrimary: Colors.white,
-        onSecondary: Colors.black,
-        onSurface: AppColors.textPrimary,
+        primary: Color(0xFF00F0FF),
+        secondary: Color(0xFF7B61FF), // Neon Purple
+        surface: Color(0xFF0F172A),
+        error: Color(0xFFFF004D), // Neon Red
+        onPrimary: Colors.black,
+        onSecondary: Colors.white,
+        onSurface: Colors.white,
       ),
-      
+
       textTheme: GoogleFonts.outfitTextTheme(
         ThemeData.dark().textTheme,
       ).apply(
-        bodyColor: AppColors.textPrimary,
-        displayColor: AppColors.textPrimary,
+        bodyColor: Colors.white,
+        displayColor: Colors.white,
       ),
-      
+
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
+        iconTheme: IconThemeData(color: Colors.white),
       ),
-      
+
       cardTheme: CardThemeData(
-        color: AppColors.surface,
-        elevation: 0, // Flat for sleek look
+        color: const Color(0xFF0F172A),
+        elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: Colors.white.withValues(alpha: 0.05), width: 1),
+          side: BorderSide(color: const Color(0xFF00F0FF).withValues(alpha: 0.1), width: 1),
         ),
       ),
-      
+
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
+          backgroundColor: const Color(0xFF00F0FF),
+          foregroundColor: Colors.black, // Contrast
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           shape: RoundedRectangleBorder(
@@ -58,10 +59,10 @@ class AppTheme {
           ),
         ),
       ),
-      
+
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.surfaceLight,
+        fillColor: const Color(0xFF1E293B),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
@@ -72,9 +73,10 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1),
+          borderSide: const BorderSide(color: Color(0xFF00F0FF), width: 1),
         ),
         contentPadding: const EdgeInsets.all(20),
+        hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.3)),
       ),
     );
   }
@@ -83,50 +85,53 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
-      scaffoldBackgroundColor: const Color(0xFFF3E5F5), // Lilac Mist
-      primaryColor: const Color(0xFF9C27B0), // Purple 500
+      scaffoldBackgroundColor: const Color(0xFFF8FAFC), // Slate 50
+      primaryColor: const Color(0xFF0F172A), // Slate 900 (Professional Black)
       cardColor: Colors.white,
 
       colorScheme: const ColorScheme.light(
-        primary: Color(0xFF9C27B0),
-        secondary: Color(0xFFE1BEE7), // Purple 100
+        primary: Color(0xFF0F172A),
+        secondary: Color(0xFF64748B), // Slate 500
         surface: Colors.white,
-        error: AppColors.error,
+        error: Color(0xFFEF4444),
         onPrimary: Colors.white,
-        onSecondary: Colors.black,
-        onSurface: Color(0xFF4A148C), // Purple 900
+        onSecondary: Colors.white,
+        onSurface: Color(0xFF0F172A),
       ),
 
       textTheme: GoogleFonts.outfitTextTheme(
         ThemeData.light().textTheme,
       ).apply(
-        bodyColor: const Color(0xFF4A148C),
-        displayColor: const Color(0xFF4A148C),
+        bodyColor: const Color(0xFF334155), // Slate 700
+        displayColor: const Color(0xFF0F172A),
       ),
 
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        iconTheme: IconThemeData(color: Color(0xFF4A148C)),
-        titleTextStyle: TextStyle(color: Color(0xFF4A148C), fontSize: 20, fontWeight: FontWeight.bold),
+        iconTheme: IconThemeData(color: Color(0xFF0F172A)),
+        titleTextStyle: TextStyle(
+          color: Color(0xFF0F172A), 
+          fontSize: 20, 
+          fontWeight: FontWeight.bold
+        ),
       ),
 
       cardTheme: CardThemeData(
         color: Colors.white,
-        elevation: 2,
-        shadowColor: const Color(0xFFE1BEE7),
+        elevation: 0, 
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: Color(0xFFE2E8F0), width: 1), // Slate 200 Border
         ),
       ),
 
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF9C27B0),
+          backgroundColor: const Color(0xFF0F172A),
           foregroundColor: Colors.white,
-          elevation: 4,
-          shadowColor: const Color(0xFFCE93D8),
+          elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -143,17 +148,18 @@ class AppTheme {
         fillColor: Colors.white,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFE1BEE7)),
+          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFE1BEE7)),
+          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFF9C27B0), width: 2),
+          borderSide: const BorderSide(color: Color(0xFF0F172A), width: 1.5),
         ),
         contentPadding: const EdgeInsets.all(20),
+        hintStyle: TextStyle(color: Color(0xFF94A3B8)), // Slate 400
       ),
     );
   }

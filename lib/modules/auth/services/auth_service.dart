@@ -24,4 +24,14 @@ class AuthService {
   Future<void> signOut() async {
     await _client.auth.signOut();
   }
+
+  Future<void> resetPasswordForEmail(String email) async {
+    await _client.auth.resetPasswordForEmail(email);
+  }
+
+  Future<UserResponse> updatePassword(String password) async {
+    return await _client.auth.updateUser(
+      UserAttributes(password: password),
+    );
+  }
 }
